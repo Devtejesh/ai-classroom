@@ -3,13 +3,12 @@
 
 # AI Classroom
 
-### AI-Powered Learning Platform with Event-Driven Backend Architecture
+### Intelligent Learning. Reliable AI. Observable Systems.
 
-Transform passive video learning into an interactive,
-multilingual and AI-assisted educational experience.
+An AI-powered learning platform that transforms passive video consumption into an interactive, multilingual, and personalized educational experience.
 
-![Go](https://img.shields.io/badge/Go-Backend-00ADD8?style=for-the-badge&logo=go&logoColor=white)
-![Python](https://img.shields.io/badge/Python-AI_Engine-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Go](https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -17,7 +16,13 @@ multilingual and AI-assisted educational experience.
 ![Kafka](https://img.shields.io/badge/Apache_Kafka-231F20?style=for-the-badge&logo=apachekafka&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=flat-square&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=flat-square&logo=grafana&logoColor=white)
+![Loki](https://img.shields.io/badge/Loki-Logs-F5A800?style=flat-square)
+![Tempo](https://img.shields.io/badge/Tempo-Tracing-7B61FF?style=flat-square)
+![Alloy](https://img.shields.io/badge/Grafana_Alloy-Telemetry-F46800?style=flat-square)
+![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-425CC7?style=flat-square&logo=opentelemetry)
 
 ![Gemini](https://img.shields.io/badge/Google_Gemini-4285F4?style=flat-square&logo=googlegemini&logoColor=white)
 ![Groq](https://img.shields.io/badge/Groq-LLM_Inference-F55036?style=flat-square)
@@ -25,35 +30,53 @@ multilingual and AI-assisted educational experience.
 ![Whisper](https://img.shields.io/badge/Faster_Whisper-Speech_AI-6D28D9?style=flat-square)
 ![Status](https://img.shields.io/badge/Status-Active_Development-success?style=flat-square)
 
+[Overview](#overview) ·
+[Architecture](#system-architecture) ·
+[AI Engineering](#ai-engineering) ·
+[Reliability](#reliability-and-fault-tolerance) ·
+[Observability](#observability) ·
+[Getting Started](#getting-started)
+
 </div>
 
 ---
 
 ## Overview
 
-AI Classroom is a full-stack AI-powered educational platform
-designed to transform conventional video-based learning into
-an interactive, personalized learning experience.
+AI Classroom is a full-stack, AI-powered educational platform designed to make digital learning more interactive, accessible, and personalized.
 
-The platform combines contextual AI tutoring, multilingual
-transcript processing, automated study-note generation,
-speech processing, and learning-session management.
+The platform combines contextual AI tutoring, multilingual transcript processing, automated educational note generation, speech processing, and persistent learning-session management within a unified learning environment.
 
-Built using a polyglot backend architecture with Go and Python,
-AI Classroom separates business logic from AI inference workloads
-and uses Apache Kafka to process long-running AI jobs asynchronously.
+Beyond its educational capabilities, AI Classroom explores a fundamental engineering challenge:
 
-The system incorporates production-oriented engineering patterns
-including persistent job scheduling, chunk-level checkpointing,
-provider fallback, quota-aware retries, database concurrency
-control, JWT authentication, and Prometheus observability.
+> How can applications integrate computationally expensive, unreliable, and quota-constrained AI services without compromising responsiveness, data integrity, security, or operational visibility?
+
+The system addresses this challenge through a polyglot backend architecture, durable asynchronous processing, transactional persistence, provider-aware recovery mechanisms, secure authentication, and a three-pillar observability stack.
+
+### Engineering at a Glance
+
+| Engineering Domain | Implementation |
+|---|---|
+| Application Architecture | Go application backend and Python AI service |
+| Distributed Processing | Apache Kafka with asynchronous AI workers |
+| Data Consistency | PostgreSQL transactions and row-level locking |
+| Fault Tolerance | Checkpointing, dispatch leases, retries and provider cooldowns |
+| AI Engineering | Multi-provider LLM integration and contextual prompt engineering |
+| Authentication | Secure email links, hashed tokens and JWT session versioning |
+| Metrics | Prometheus |
+| Structured Logging | Go slog, Grafana Alloy and Loki |
+| HTTP Tracing | OpenTelemetry and Grafana Tempo |
+| Visualization | Grafana |
+| Frontend | React, TypeScript and Vite |
+
+**Project maturity:** Active development. Locally runnable architecture implementing production-oriented engineering patterns, with further deployment, load-testing, and operational-hardening work planned.
 
 ---
 
 ## Table of Contents
 
 - [Problem Statement](#problem-statement)
-- [Key Features](#key-features)
+- [Product Capabilities](#product-capabilities)
 - [Technology Stack](#technology-stack)
 - [System Architecture](#system-architecture)
 - [AI Engineering](#ai-engineering)
@@ -61,272 +84,268 @@ control, JWT authentication, and Prometheus observability.
 - [Reliability and Fault Tolerance](#reliability-and-fault-tolerance)
 - [Backend Engineering](#backend-engineering)
 - [Database Architecture](#database-architecture)
-- [Observability](#observability)
 - [Authentication and Security](#authentication-and-security)
+- [Observability](#observability)
 - [API Reference](#api-reference)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
+- [Operational Runbook](#operational-runbook)
 - [Engineering Decisions](#engineering-decisions)
 - [Current Limitations](#current-limitations)
 - [Roadmap](#roadmap)
+- [Engineering Competencies](#engineering-competencies)
 
 ---
 
 ## Problem Statement
 
-Traditional video-based learning platforms provide educational
-content but offer limited opportunities for students to interact
-with the material.
+Traditional video-based learning platforms primarily focus on delivering educational content rather than enabling active interaction with it.
 
-Students frequently encounter challenges such as:
+Students frequently encounter:
 
 - Difficulty understanding complex concepts.
-- Language barriers in educational videos.
-- Lack of immediate clarification when doubts arise.
-- Time-consuming manual preparation of study notes.
+- Language barriers in educational content.
+- Limited opportunities for immediate doubt clarification.
+- Time-consuming preparation of study notes.
 - Fragmented learning resources.
-- Limited accessibility through voice-based interaction.
+- Limited accessibility through voice interaction.
 
-AI Classroom addresses these challenges by combining video
-learning with contextual AI tutoring, multilingual processing,
-and automated educational content generation within a unified
-learning environment.
+AI Classroom addresses these challenges by combining educational videos with context-aware AI assistance and automated learning workflows.
 
-From an engineering perspective, the project also addresses
-the challenges of integrating external AI providers, managing
-long-running inference workloads, handling provider rate limits,
-and preserving processing progress across failures.
+From a systems-engineering perspective, the application also addresses:
+
+- Long-running AI inference requests.
+- External provider failures and rate limits.
+- Reliable execution of background workloads.
+- Duplicate event processing.
+- Concurrent database access.
+- Authentication and session invalidation.
+- Monitoring and debugging across application components.
 
 ---
 
-## Key Features
+## Product Capabilities
 
 ### Intelligent AI Tutor
 
-- Transcript-aware question answering.
-- Contextual explanations based on video lessons.
-- Support for follow-up questions.
-- Structured Markdown responses.
-- Mathematical explanations rendered using LaTeX and KaTeX.
-- Configurable tutor identity.
-- Support for English, Telugu, and Hindi.
+- Context-aware question answering using video transcripts.
+- Educational explanations with practical examples.
+- Follow-up question support.
+- Configurable AI tutor identity.
+- Markdown-formatted responses.
+- Mathematical expressions rendered using LaTeX and KaTeX.
+- English, Telugu and Hindi support.
 
 ### Interactive Video Learning
 
-- YouTube lesson integration.
-- Automatic retrieval of available video transcripts.
+- YouTube educational video integration.
+- Automatic retrieval of available transcripts.
 - Timestamp-aware transcript representation.
-- Video and chat side-by-side learning interface.
-- Dedicated video-only and chat-only modes.
+- Side-by-side video and AI tutor interface.
+- Dedicated video-only and chat-only learning modes.
 
 ### Automated Study Notes
 
-- AI-generated educational notes from video transcripts.
-- Chunk-based processing of lengthy educational content.
-- Background note-generation jobs.
+- AI-generated notes from educational transcripts.
+- Chunk-based processing of long videos.
+- Asynchronous Kafka-backed generation.
 - Persistent job progress tracking.
-- Automatic storage of completed notes in PostgreSQL.
-- Markdown-based note previews.
+- Resumable processing after failures.
+- PostgreSQL-backed note storage.
+- Markdown previews.
 - Text export and printable PDF support.
-- Token-based note-sharing functionality.
+- Token-based note sharing.
+- Saved-note deletion.
 
 ### Multilingual Learning
 
-- English, Telugu, and Hindi support.
-- AI-powered transcript translation.
-- Background translation processing.
-- Preservation of transcript timestamps during translation.
-- Language-aware AI tutor responses.
+- English, Telugu and Hindi learning support.
+- AI-assisted transcript translation.
+- Background translation jobs.
+- Preservation of transcript timestamps.
+- Language-aware tutoring.
 
 ### Voice-Enabled Learning
 
 - Browser-based speech recognition.
 - Voice input for student questions.
 - Gemini-powered text-to-speech.
-- Audio playback of AI tutor responses.
+- Audio playback of tutor responses.
 - Faster Whisper-based audio processing.
-- CPU-oriented speech model configuration.
+- CPU-oriented speech inference.
 
-### Learning Management
+### Account and Learning Management
 
 - User registration and authentication.
-- Email verification using OTP.
-- Password recovery.
+- Secure email-link verification.
+- Password recovery through expiring links.
+- JWT-protected application resources.
+- Session invalidation after password reset.
 - Persistent learning sessions.
-- Saved study notes.
-- Personal learning history interface.
-- User profile management.
-
-### Asynchronous AI Processing
-
-- Apache Kafka-based job dispatch.
-- Background AI job workers.
-- Persistent job scheduling.
-- Chunk-level progress tracking.
-- Automatic retries.
-- Provider quota management.
-- Duplicate job prevention.
-- Resumable AI processing.
+- Saved educational documents.
+- Learning history and profile management.
 
 ---
 
 ## Technology Stack
 
-### Backend and API Engineering
+### Application Backend
 
-| Technology | Purpose |
+| Technology | Responsibility |
 |---|---|
-| Go | Business logic and application APIs |
+| Go | Application services and business logic |
 | Gin | HTTP routing and middleware |
-| Python | AI inference and background processing |
-| FastAPI | AI service REST APIs |
+| database/sql | Database abstraction |
+| lib/pq | PostgreSQL connectivity |
+| JWT | Authentication and authorization |
+| bcrypt | Password hashing |
+| crypto/rand | Secure random token generation |
+| SHA-256 | Authentication token hashing |
+| SMTP | Verification and recovery email delivery |
+
+### AI Engineering
+
+| Technology | Responsibility |
+|---|---|
+| Python | AI processing and worker execution |
+| FastAPI | AI service APIs |
 | Uvicorn | ASGI application server |
-| Pydantic | AI request schemas and validation |
-| REST APIs | Communication between application components |
+| Pydantic | Input schemas and validation |
+| Google Gemini | LLM inference and educational generation |
+| Groq | Alternative LLM inference |
+| Faster Whisper | Speech processing |
+| Gemini TTS | Speech generation |
+| YouTube Transcript API | Transcript retrieval |
+| Prompt Engineering | Contextual tutoring and educational content |
 
-### Artificial Intelligence and Speech Processing
+### Distributed Systems and Persistence
 
-| Technology | Purpose |
+| Technology | Responsibility |
 |---|---|
-| Google Gemini | LLM-powered tutoring and content generation |
-| Groq | Alternative LLM inference provider |
-| Google GenAI SDK | Gemini model integration |
-| Groq SDK | Groq model integration |
-| Faster Whisper | Audio transcription and translation |
-| Gemini TTS | AI-generated speech |
-| YouTube Transcript API | Educational transcript retrieval |
-| Prompt Engineering | Contextual explanations and educational content generation |
-| Browser Speech Recognition | Voice-based question input |
-
-### Messaging and Background Processing
-
-| Technology | Purpose |
-|---|---|
-| Apache Kafka 3.9.1 | Event-driven AI job processing |
+| Apache Kafka | Asynchronous event delivery |
 | KRaft | Kafka metadata and controller management |
-| Confluent Kafka Python | Kafka producer and consumer implementation |
-| Python Threading | Background scheduler execution |
-| PostgreSQL Job Queue | Persistent job state and retry scheduling |
-
-### Database and Persistence
-
-| Technology | Purpose |
-|---|---|
-| PostgreSQL | Relational application storage |
+| Confluent Kafka | Python producers and consumers |
+| PostgreSQL | Authoritative application and job state |
 | JSONB | Transcript chunks and AI-generated results |
-| database/sql | Go database abstraction |
-| lib/pq | PostgreSQL driver for Go |
-| Psycopg 3 | PostgreSQL integration for Python workers |
-| SQL Migrations | Version-controlled database schema |
-| Row-Level Locking | Concurrent job-processing coordination |
+| Psycopg | Python database integration |
+| SQL Migrations | Version-controlled database evolution |
+| Docker Compose | Local Kafka infrastructure |
 
-### Frontend Engineering
+### Observability
 
-| Technology | Purpose |
+| Technology | Responsibility |
 |---|---|
-| React | Interactive learning interface |
+| Prometheus | Metric collection and querying |
+| Prometheus Go Client | HTTP instrumentation |
+| Grafana | Telemetry visualization |
+| Grafana Loki | Centralized log storage |
+| Grafana Alloy | Log collection and forwarding |
+| Grafana Tempo | Trace ingestion and storage |
+| OpenTelemetry | HTTP tracing and context propagation |
+| OTLP gRPC | Trace export protocol |
+| Go slog | Structured JSON logging |
+| PromQL | Metric queries |
+| LogQL | Log queries |
+| TraceQL | Trace queries |
+
+### Frontend
+
+| Technology | Responsibility |
+|---|---|
+| React | Component-based user interface |
 | TypeScript | Type-safe frontend development |
-| Vite | Development server and build tooling |
-| CSS | Responsive interface design |
+| Vite | Development and build tooling |
 | React Markdown | Structured AI response rendering |
-| KaTeX | Mathematical notation rendering |
-| Remark Math | Markdown mathematical expression parsing |
+| KaTeX | Mathematical notation |
+| Remark Math | Markdown mathematical expressions |
 | Rehype KaTeX | Mathematical HTML rendering |
-
-### Security and Authentication
-
-| Technology | Purpose |
-|---|---|
-| JWT | Token-based authentication |
-| HMAC | OTP protection |
-| Go Crypto | Cryptographic application operations |
-| Resend | Email verification and recovery messages |
-| CORS | Browser cross-origin access configuration |
-| Environment Variables | Runtime configuration and secret management |
-
-### Infrastructure and Observability
-
-| Technology | Purpose |
-|---|---|
-| Docker | Containerized Kafka infrastructure |
-| Docker Compose | Local infrastructure configuration |
-| Prometheus | Application metrics collection |
-| Prometheus Go Client | HTTP metrics instrumentation |
-| Git and GitHub | Version control and collaboration |
+| CSS | Responsive application styling |
 
 ---
 
 ## System Architecture
 
-AI Classroom uses a service-oriented architecture that separates
-application APIs, AI workloads, messaging infrastructure,
-and persistent storage.
+AI Classroom separates user-facing application logic from specialized AI workloads, messaging infrastructure, persistent storage, and operational telemetry.
 
 ```mermaid
 flowchart TB
+
     User["Student / User"]
 
-    subgraph Frontend["Presentation Layer"]
+    subgraph Presentation["Presentation Layer"]
         React["React + TypeScript"]
-        Video["YouTube Player"]
-        Chat["AI Tutor"]
-        Notes["Notes Workspace"]
+        Video["Video Learning"]
+        TutorUI["AI Tutor"]
+        Notes["Learning Documents"]
     end
 
-    subgraph Backend["Application Backend"]
+    subgraph Application["Application Layer"]
         Go["Go + Gin REST API"]
-        Auth["JWT and OTP Authentication"]
-        Learning["Learning Services"]
+        Auth["Authentication Service"]
+        Learning["Learning Service"]
         Jobs["AI Job Management"]
-        Metrics["Prometheus Middleware"]
     end
 
-    subgraph AI["AI Service Layer"]
-        FastAPI["Python + FastAPI"]
-        Tutor["Contextual AI Tutor"]
+    subgraph Intelligence["AI Service Layer"]
+        Python["Python + FastAPI"]
         Transcript["Transcript Processing"]
+        Tutor["Contextual Tutor"]
         Speech["Speech Processing"]
         Router["LLM Provider Router"]
     end
 
-    subgraph Async["Asynchronous Processing"]
-        Scheduler["Job Scheduler"]
+    subgraph Processing["Asynchronous Processing"]
+        Scheduler["Persistent Job Scheduler"]
         Producer["Kafka Producer"]
         Kafka["Apache Kafka / KRaft"]
         Consumer["Kafka Consumer"]
         Worker["AI Job Worker"]
     end
 
-    subgraph Providers["External AI Providers"]
-        Gemini["Google Gemini"]
-        Groq["Groq"]
+    subgraph Persistence["Persistence Layer"]
+        DB[("PostgreSQL")]
     end
 
-    DB[("PostgreSQL")]
-    Prometheus["Prometheus"]
-    Email["Resend Email API"]
+    subgraph Providers["External Providers"]
+        Gemini["Google Gemini"]
+        Groq["Groq"]
+        SMTP["SMTP Email"]
+    end
+
+    subgraph Observability["Observability Layer"]
+        Prometheus["Prometheus"]
+        Alloy["Grafana Alloy"]
+        Loki["Loki"]
+        OTel["OpenTelemetry"]
+        Tempo["Tempo"]
+        Grafana["Grafana"]
+    end
 
     User --> React
+
     React --> Video
-    React --> Chat
+    React --> TutorUI
     React --> Notes
 
     React --> Go
-    React --> FastAPI
+    React --> Python
 
     Go --> Auth
     Go --> Learning
     Go --> Jobs
 
-    Auth --> Email
     Auth --> DB
+    Auth --> SMTP
     Learning --> DB
     Jobs --> DB
 
-    FastAPI --> Tutor
-    FastAPI --> Transcript
-    FastAPI --> Speech
+    Python --> Tutor
+    Python --> Transcript
+    Python --> Speech
+
     Tutor --> Router
+    Router --> Gemini
+    Router --> Groq
     Speech --> Gemini
 
     Scheduler --> DB
@@ -338,131 +357,142 @@ flowchart TB
     Worker --> Router
     Worker --> DB
 
-    Router --> Gemini
-    Router --> Groq
+    Prometheus -->|"Scrape metrics"| Go
+    Go -->|"Structured logs"| Alloy
+    Alloy --> Loki
 
-    Go --> Metrics
-    Prometheus --> Metrics
+    Go --> OTel
+    OTel -->|"OTLP gRPC"| Tempo
+
+    Grafana --> Prometheus
+    Grafana --> Loki
+    Grafana --> Tempo
 ```
 
 ### Architectural Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| React Frontend | User interaction and learning experience |
-| Go Backend | Authentication, sessions, notes, and job-management APIs |
-| Python AI Engine | AI inference, transcription, translation, and speech |
-| PostgreSQL | Persistent application and AI-job state |
-| Kafka | Asynchronous job-event delivery |
-| Scheduler | Dispatch of eligible and retryable AI jobs |
-| Worker | AI chunk processing and checkpoint persistence |
-| Prometheus | Backend request and latency monitoring |
+| React Frontend | Learning experience and user interaction |
+| Go Backend | Authentication, application state and business logic |
+| Python AI Engine | AI inference, transcription, translation and speech |
+| PostgreSQL | Authoritative application and processing state |
+| Kafka | Asynchronous work-event delivery |
+| Scheduler | Dispatch eligible and retryable jobs |
+| Worker | Execute AI workloads and persist checkpoints |
+| Prometheus | Collect application metrics |
+| Alloy and Loki | Collect and store structured backend logs |
+| OpenTelemetry and Tempo | Instrument and store HTTP traces |
+| Grafana | Query and visualize operational telemetry |
 
-This separation allows AI-specific workloads to evolve
-independently from application business logic.
+### Architectural Principles
+
+- Separation of application logic from AI inference.
+- Durable database-backed processing state.
+- Asynchronous execution of expensive workloads.
+- Explicit failure handling and recovery.
+- Controlled external-provider dependencies.
+- Observable application behavior.
+- Security enforced at application boundaries.
 
 ---
 
 ## AI Engineering
 
-### Multi-Provider LLM Integration
+### Multi-Provider LLM Architecture
 
-The AI engine supports multiple inference providers through
-a shared response-generation interface.
+The AI service provides a common generation interface for supported external inference providers.
 
-Supported providers:
+Google Gemini and Groq are integrated into the primary provider-routing implementation.
 
-- Google Gemini.
-- Groq.
-
-The primary provider is configurable through environment
-variables.
-
-If the primary provider fails, the system can attempt
-another configured provider.
+The preferred provider is configurable through environment variables, allowing provider selection without modifying application business logic.
 
 ```mermaid
 flowchart TD
+
     A["AI Request"] --> B["Prompt Construction"]
     B --> C["LLM Provider Router"]
+
     C --> D["Configured Primary Provider"]
+
     D --> E{"Successful Response?"}
+
     E -->|Yes| F["Return AI Response"]
     E -->|No| G["Alternative Provider"]
+
     G --> H{"Successful Response?"}
+
     H -->|Yes| F
-    H -->|No| I["Error / Retry Handling"]
+    H -->|No| I["Error or Background Retry Handling"]
 ```
+
+The repository also contains an Ollama HTTP client for local inference experimentation. It is not currently part of the primary Gemini/Groq provider-routing implementation.
 
 ### Contextual Prompt Engineering
 
-The tutoring pipeline constructs prompts using:
+The AI tutoring pipeline constructs prompts using:
 
 - Student questions.
-- Video transcript content.
+- Educational video transcripts.
 - Transcript timestamps.
 - Selected response language.
 - Recent conversation context supplied by the frontend.
-- Structured educational response instructions.
+- Structured educational instructions.
 
-The tutor is designed to explain concepts rather than simply
-repeat or summarize transcript content.
+The tutoring system encourages:
 
-Prompt instructions encourage:
-
-- Step-by-step reasoning.
-- Practical examples.
 - Beginner-friendly explanations.
+- Practical examples.
+- Step-by-step conceptual clarification.
 - Preservation of mathematical expressions.
-- Clear distinction between transcript content and
-  additional model-generated knowledge.
+- Distinction between transcript content and additional AI-generated knowledge.
 
-The current contextual tutoring implementation uses
-prompt-based transcript context injection rather than a
-vector-database-backed RAG pipeline.
+### Contextual Learning Pipeline
 
-### Mathematical Content Rendering
+```mermaid
+flowchart LR
 
-AI responses support mathematical notation through:
+    A["YouTube Video"]
+    B["Transcript Retrieval"]
+    C["Timestamped Segments"]
+    D["Student Question"]
+    E["Context Construction"]
+    F["LLM Inference"]
+    G["Structured Response"]
 
-- Markdown.
-- Inline LaTeX.
-- Block LaTeX.
-- KaTeX rendering.
-- Structured educational explanations.
+    A --> B --> C --> E
+    D --> E
+    E --> F --> G
+```
 
-This makes the platform suitable for technical and
-mathematical learning content.
+The current implementation uses prompt-based transcript context injection rather than embedding-based retrieval or a vector database.
 
 ### Speech Processing
 
-The speech-processing layer integrates:
+The speech-processing architecture integrates:
 
-- Faster Whisper for audio processing.
-- CPU-based inference using INT8 computation.
+- Faster Whisper for audio transcription and translation.
+- CPU-based INT8 inference.
 - Voice activity detection.
-- Timestamped transcription segments.
+- Timestamped speech segments.
+- Browser speech recognition.
 - Gemini text-to-speech.
-- Browser speech recognition for user input.
 
-The current Faster Whisper implementation includes a
-Hindi-to-English audio translation workflow.
+The current Faster Whisper workflow includes Hindi-to-English audio translation.
 
 ---
 
 ## Event-Driven Processing
 
-Long-running AI operations such as note generation and
-transcript translation are handled asynchronously.
+Long-running AI operations are processed asynchronously instead of keeping an HTTP connection open throughout multiple external inference requests.
 
-Instead of keeping an HTTP request open throughout multiple
-LLM calls, the backend persists an AI job and delegates
-processing to background components.
+The backend persists the job, returns a job identifier, and allows background components to process the workload independently.
 
 ### AI Job Execution Pipeline
 
 ```mermaid
 sequenceDiagram
+
     participant U as React Frontend
     participant G as Go Backend
     participant D as PostgreSQL
@@ -472,40 +502,58 @@ sequenceDiagram
     participant L as LLM Provider
 
     U->>G: Submit AI job
-    G->>G: Validate and prepare chunks
-    G->>D: Persist job
-    G-->>U: Return job ID
+
+    G->>G: Validate input and prepare chunks
+    G->>D: Persist job state
+    G-->>U: Return job identifier
 
     loop Until all chunks are processed
+
         S->>D: Find eligible jobs
-        D-->>S: Job ID and next chunk
+        D-->>S: Job reference and checkpoint
+
         S->>K: Publish chunk event
-        K->>W: Consume event
+
+        K->>W: Deliver event
+
         W->>D: Lock and validate job
-        W->>L: Generate or translate chunk
-        L-->>W: AI result
-        W->>D: Save checkpoint and commit
+        W->>L: Process current chunk
+
+        L-->>W: AI-generated result
+
+        W->>D: Persist result and checkpoint
         W->>K: Commit consumer offset
+
     end
 
     U->>G: Poll job status
     G->>D: Retrieve progress
-    G-->>U: Return completed result
+    G-->>U: Return job state or result
 ```
 
 ### Job Lifecycle
 
 ```mermaid
 stateDiagram-v2
+
     [*] --> Queued
+
     Queued --> Processing
-    Processing --> Processing: More chunks
+
+    Processing --> Processing: Additional chunks
+
     Processing --> WaitingForQuota: Provider quota exceeded
+
     WaitingForQuota --> Processing: Cooldown expires
+
     Processing --> Queued: Retryable failure
+
     Processing --> Failed: Permanent failure or retry limit
+
     Processing --> Completed: Final checkpoint
+
     Completed --> [*]
+
     Failed --> [*]
 ```
 
@@ -518,19 +566,15 @@ stateDiagram-v2
 | Default Topic | ai.chunks.process |
 | Default Consumer Group | ai-classroom-worker |
 | Producer Idempotence | Enabled |
-| Producer Acknowledgment | all |
+| Producer Acknowledgments | all |
 | Producer Retries | 5 |
 | Consumer Auto Commit | Disabled |
-| Offset Commit | Manual and synchronous |
+| Offset Management | Manual synchronous commit |
 | Initial Offset Policy | earliest |
-| Message Key | AI Job ID |
+| Message Key | AI job identifier |
 | Local Replication Factor | 1 |
 
-The current Kafka topology is intended for local
-development and does not provide multi-broker
-high availability.
-
-### Kafka Event Structure
+### Event Contract
 
 ```json
 {
@@ -539,23 +583,31 @@ high availability.
 }
 ```
 
-Kafka messages carry lightweight job references rather than
-complete transcripts or generated notes.
+Kafka events contain lightweight job references rather than complete transcripts or generated documents.
 
-The complete processing state remains in PostgreSQL.
+PostgreSQL remains the authoritative source of processing state.
 
-This approach keeps message payloads small and enables
-the database to remain the authoritative job-state store.
+This design:
+
+- Reduces message payload size.
+- Separates event transport from business-state persistence.
+- Supports checkpoint-based recovery.
+- Allows stale events to be detected using persisted state.
+
+The current single-broker Kafka topology is intended for local development and does not provide broker-level high availability.
 
 ---
 
 ## Reliability and Fault Tolerance
 
-### 1. Persistent Job State
+Reliability is addressed through explicit persistence, concurrency control, recovery mechanisms, and bounded retry policies.
 
-AI jobs are stored in PostgreSQL with:
+### Persistent Job State
 
-- Current status.
+AI jobs store:
+
+- Processing status.
+- User and learning-session identifiers.
 - Input hash.
 - Transcript chunks.
 - Generated results.
@@ -565,50 +617,43 @@ AI jobs are stored in PostgreSQL with:
 - Dispatch lease expiration.
 - Error information.
 
-Job progress is not maintained solely in process memory.
+Processing progress is not maintained exclusively in memory.
 
-### 2. Chunk-Level Checkpointing
+### Chunk-Level Checkpointing
 
-Large AI workloads are divided into smaller processing units.
+Large transcripts are divided into smaller processing units.
 
 After a successful chunk:
 
-1. The generated result is persisted.
-2. The next chunk index is advanced.
-3. Progress is recorded in PostgreSQL.
-4. The transaction is committed.
-5. The Kafka consumer offset is committed.
+1. Persist the generated result.
+2. Advance the chunk checkpoint.
+3. Update persistent job progress.
+4. Commit the database transaction.
+5. Commit the Kafka consumer offset.
 
-This design allows processing to resume from the last
-successfully persisted checkpoint.
+This allows processing to resume from the last successfully persisted checkpoint rather than restarting the entire workload.
 
-### 3. Duplicate Job Prevention
+### Duplicate Job Prevention
 
-The database uses an input hash and a composite unique
-constraint across:
+A composite uniqueness constraint uses:
 
-- User ID.
-- Learning session ID.
+- User identifier.
+- Learning-session identifier.
 - Job type.
 - Target language.
 - Input hash.
 
-This prevents identical job submissions from creating
-independent duplicate database records.
+Workers validate incoming chunk references against persisted checkpoints, reducing repeated processing of stale events.
 
-Workers additionally validate the requested chunk index
-against the persisted checkpoint to skip stale events.
+### Database Concurrency Control
 
-### 4. Database Concurrency Control
-
-The scheduler uses PostgreSQL:
+The scheduler uses:
 
 ```sql
 FOR UPDATE SKIP LOCKED
 ```
 
-This allows eligible job records to be claimed without
-waiting on rows already locked by another transaction.
+This allows eligible jobs to be claimed without waiting for rows already locked by other transactions.
 
 The worker uses:
 
@@ -616,231 +661,403 @@ The worker uses:
 FOR UPDATE
 ```
 
-to coordinate processing of an individual job.
+to coordinate processing of an individual job and protect its state from conflicting updates.
 
-These mechanisms help protect job state against conflicting
-concurrent modifications.
+### Dispatch Lease Management
 
-### 5. Dispatch Lease Management
+A time-limited dispatch lease is assigned before eligible work is published to Kafka.
 
-The scheduler assigns a time-limited dispatch lease
-before publishing eligible work to Kafka.
+If publishing fails, the lease can be released. Expired leases allow eligible jobs to become dispatchable again.
 
-If publishing fails, the lease can be released for
-subsequent scheduling.
-
-Expired leases allow eligible jobs to be redispatched.
-
-| Scheduler Setting | Current Value |
+| Scheduler Configuration | Value |
 |---|---:|
 | Polling interval | 3 seconds |
-| Dispatch lease | 600 seconds |
-| Maximum jobs per scheduling batch | 20 |
+| Dispatch lease duration | 600 seconds |
+| Maximum scheduling batch | 20 jobs |
 | Maximum processing retries | 5 |
 
-### 6. Exponential Backoff
+### Bounded Exponential Backoff
 
-Temporary processing failures are retried using
-a bounded exponential-backoff strategy.
+Temporary failures are handled through a bounded retry strategy.
 
 ```python
 delay = min(900, 30 * (2 ** attempts))
 ```
 
-Retry eligibility is persisted in PostgreSQL rather than
-depending on an in-memory timer.
+Retry eligibility is persisted in PostgreSQL instead of depending exclusively on process-local timers.
 
-Permanent failures are handled separately.
+### Provider Quota Management
 
-### 7. Provider Quota Management
+External LLM providers may reject requests because of quota exhaustion or temporary availability constraints.
 
-Background AI processing detects provider quota failures
-and records provider cooldown timestamps.
+The background processing system records provider cooldowns in persistent storage.
 
-Provider cooldowns are persisted in a dedicated
-database table.
+Jobs can transition into a quota-waiting state and resume when they become eligible for processing again.
 
-When AI providers are temporarily unavailable:
+### Failure and Recovery Matrix
 
-- Jobs transition to a waiting-for-quota state.
-- Retry timestamps are persisted.
-- The scheduler identifies jobs when they become eligible.
-- Processing resumes from the existing checkpoint.
+| Failure Scenario | Recovery Mechanism |
+|---|---|
+| Worker interruption | Persistent chunk checkpoint |
+| Duplicate job submission | Database uniqueness constraint |
+| Stale Kafka event | Checkpoint validation |
+| Temporary AI provider failure | Retry and bounded backoff |
+| Provider quota exhaustion | Persistent cooldown |
+| Dispatch interruption | Lease expiration and redispatch |
+| Concurrent job claims | PostgreSQL row-level locking |
+| Consumer interruption | Uncommitted event redelivery |
 
-This reduces unnecessary retry attempts against providers
-that have temporarily exhausted their available quota.
+### Processing Guarantees
 
-### 8. Message Processing Semantics
+The architecture combines Kafka redelivery, persistent state, transaction boundaries, and checkpoint validation to reduce duplicate work.
 
-The Kafka consumer disables automatic offset commits.
+It does not claim end-to-end exactly-once AI inference execution.
 
-Offsets are committed only after the job-processing
-function returns successfully following database
-transaction completion.
-
-If an unexpected processing failure occurs, the consumer
-stops rather than intentionally committing past the
-failed message.
-
-The architecture is designed around at-least-once
-processing with database-level duplicate protection.
-
-It does not claim end-to-end exactly-once execution of
-external LLM requests.
+An external inference request may succeed before its result is durably persisted, making repeated inference possible during recovery.
 
 ---
 
 ## Backend Engineering
 
-The Go backend uses a layered architecture.
+The Go application backend follows a layered architecture with explicit separation of responsibilities.
 
 ```mermaid
 flowchart TD
-    Client["HTTP Client"]
-    Routes["Router"]
-    Middleware["Authentication and Metrics Middleware"]
-    Handler["HTTP Handler"]
-    Service["Business Service"]
-    Repository["Data Repository"]
-    Database[("PostgreSQL")]
 
-    Client --> Routes
-    Routes --> Middleware
-    Middleware --> Handler
-    Handler --> Service
-    Service --> Repository
-    Repository --> Database
+    A["HTTP Request"]
+
+    B["Gin Router"]
+
+    C["Middleware"]
+
+    D["HTTP Handler"]
+
+    E["Service Layer"]
+
+    F["Repository Layer"]
+
+    G[("PostgreSQL")]
+
+    A --> B --> C --> D --> E --> F --> G
 ```
-
-### Layer Responsibilities
 
 | Layer | Responsibility |
 |---|---|
 | Routes | Endpoint registration |
-| Middleware | Authentication and observability |
-| Handlers | HTTP request processing and responses |
-| Services | Business logic |
+| Middleware | Authentication and HTTP telemetry |
+| Handlers | HTTP request and response handling |
+| Services | Application business logic |
 | Repositories | Database operations |
 | Models | Application data structures |
-| Config | Runtime configuration |
-| Database | Connection and migration management |
+| Monitoring | Metrics, structured logging and tracing |
+| Database | Connection management and migrations |
+| Configuration | Runtime environment configuration |
 
-The AI job-management handler currently performs job-specific
-database operations directly.
+### Application Middleware
 
-The remaining layered components provide separation of
-concerns and make application functionality easier
-to maintain and extend.
+The backend initializes:
+
+- OpenTelemetry Gin instrumentation.
+- Prometheus metrics middleware.
+- Structured request-logging middleware.
+- CORS configuration.
+- Authentication middleware for protected routes.
+
+The authentication middleware validates JWT claims and checks the associated session version against the database.
 
 ---
 
 ## Database Architecture
 
-PostgreSQL stores application data and asynchronous AI-job state.
+PostgreSQL is the authoritative persistence layer for application data and asynchronous processing state.
 
 ### Core Tables
 
-| Table | Purpose |
+| Table | Responsibility |
 |---|---|
-| users | User accounts |
-| email_otps | Email verification and recovery OTPs |
+| users | User accounts and session versions |
+| auth_tokens | Hashed verification and recovery tokens |
 | learning_sessions | Video-based learning sessions |
-| saved_notes | Educational notes and sharing metadata |
+| saved_notes | Educational documents and sharing metadata |
 | saved_questions | Stored question schema |
-| ai_jobs | Persistent asynchronous processing state |
-| ai_provider_cooldowns | AI provider retry eligibility |
-| schema_migrations | Applied database migration tracking |
+| ai_jobs | Persistent AI processing state |
+| ai_provider_cooldowns | Provider retry eligibility |
+| schema_migrations | Applied database migrations |
 
-### Core Relationships
+### Entity Relationships
 
 ```mermaid
 erDiagram
-    USERS ||--o{ EMAIL_OTPS : has
+
+    USERS ||--o{ AUTH_TOKENS : has
+
     USERS ||--o{ LEARNING_SESSIONS : creates
+
     USERS ||--o{ SAVED_NOTES : owns
+
     USERS ||--o{ AI_JOBS : submits
+
     LEARNING_SESSIONS ||--o{ SAVED_NOTES : contains
+
     LEARNING_SESSIONS ||--o{ AI_JOBS : generates
+
     SAVED_NOTES o|--o{ AI_JOBS : result
 ```
 
-### Database Engineering Highlights
+### Database Engineering Practices
 
 - Version-controlled SQL migrations.
-- Transactional migration execution.
+- Transactional database operations.
 - Foreign-key constraints.
-- Composite unique constraints.
-- JSONB storage for flexible AI workloads.
-- Partial indexing for eligible AI jobs.
+- Composite uniqueness constraints.
+- JSONB-based flexible data storage.
+- Partial indexes for eligible background jobs.
 - Row-level locking.
-- Persistent retry and scheduling metadata.
+- Persistent scheduling and recovery metadata.
+- Transactional authentication-token consumption.
 
-The Go backend automatically applies pending migrations
-during application startup.
+### Authentication Schema Evolution
+
+| Migration | Purpose |
+|---|---|
+| 008 | Introduce secure authentication tokens |
+| 009 | Add user session versioning |
+| 010 | Remove legacy email OTP storage |
+
+Pending migrations are applied during backend startup.
+
+---
+
+## Authentication and Security
+
+The authentication architecture uses secure, expiring email links instead of the previous OTP-based workflow.
+
+The system separates account verification, password recovery, password storage, and authenticated session management.
+
+### Security Controls
+
+| Security Control | Implementation |
+|---|---|
+| Random token generation | crypto/rand |
+| Token entropy | 32 random bytes |
+| Token representation | 64-character hexadecimal string |
+| Token storage | SHA-256 hash |
+| Email verification expiry | 30 minutes |
+| Password reset expiry | 15 minutes |
+| Resend cooldown | 60 seconds |
+| Replay protection | Single-use transactional token consumption |
+| Password hashing | bcrypt |
+| JWT signing | HS256 |
+| JWT expiration | 24 hours |
+| Session revocation | Database-backed session versioning |
+| Email delivery | SMTP |
+| Production frontend link policy | HTTPS required |
+
+### Secure Email Verification
+
+```mermaid
+sequenceDiagram
+
+    participant U as User
+    participant A as Auth Service
+    participant D as PostgreSQL
+    participant E as SMTP Service
+
+    U->>A: Register account
+
+    A->>D: Persist user
+
+    A->>A: Generate cryptographically random token
+
+    A->>D: Store SHA-256 token hash
+
+    A->>E: Send verification link
+
+    E-->>U: Expiring email link
+
+    U->>A: Submit verification token
+
+    A->>A: Hash submitted token
+
+    A->>D: Validate and atomically consume token
+
+    D-->>A: Update verified status
+
+    A-->>U: Verification successful
+```
+
+### Password Reset and Session Invalidation
+
+```mermaid
+sequenceDiagram
+
+    participant U as User
+    participant A as Authentication Service
+    participant D as PostgreSQL
+
+    U->>A: Request password reset
+
+    A->>D: Persist hashed reset token
+
+    A-->>U: Deliver reset link through email
+
+    U->>A: Submit token and new password
+
+    A->>A: Hash new password
+
+    A->>D: Consume token and update password
+
+    A->>D: Increment session version
+
+    U->>A: Request using previously issued JWT
+
+    A->>D: Compare current session version
+
+    D-->>A: Session version mismatch
+
+    A-->>U: Unauthorized - login required
+```
+
+### Security Design Decisions
+
+Raw authentication tokens are not stored in PostgreSQL.
+
+Instead, the database stores a cryptographic hash of each token. Submitted tokens are hashed before validation.
+
+Token issuance uses user-row locking and a resend cooldown. Previous unused tokens of the same purpose are invalidated when a replacement is issued.
+
+Token consumption and the associated account update occur transactionally.
+
+Password resets increment the user's session version, allowing existing JWTs to be rejected without waiting for their expiration.
+
+This provides stronger session invalidation at the cost of an additional database lookup on protected requests.
+
+### Deployment Security Considerations
+
+- Credentials must be supplied through environment variables.
+- Database passwords and API keys must never be committed.
+- Production frontend URLs must use HTTPS.
+- Direct AI-engine endpoints require additional authentication and rate limiting before public exposure.
+- Local telemetry endpoints require access controls before production exposure.
 
 ---
 
 ## Observability
 
-The Go backend integrates Prometheus instrumentation
-through custom HTTP middleware.
+AI Classroom implements the three pillars of observability:
 
-### Exposed Metrics
+1. Metrics — quantitative application behavior.
+2. Logs — detailed operational events.
+3. Traces — execution visibility for individual requests.
 
-| Metric | Type | Purpose |
+The observability architecture is designed to support performance analysis, troubleshooting, and operational understanding rather than relying exclusively on terminal output.
+
+### Observability Architecture
+
+```mermaid
+flowchart TB
+
+    Client["Client Request"]
+
+    Backend["Go + Gin Backend"]
+
+    Client --> Backend
+
+    subgraph Metrics["Metrics Pipeline"]
+
+        M["Prometheus Middleware"]
+        Endpoint["/metrics"]
+        P["Prometheus"]
+
+        M --> Endpoint
+        P -->|Scrape every 15 seconds| Endpoint
+
+    end
+
+    subgraph Logs["Logging Pipeline"]
+
+        L["Go slog"]
+        File["logs/app.log"]
+        Alloy["Grafana Alloy"]
+        Loki["Grafana Loki"]
+
+        L --> File --> Alloy --> Loki
+
+    end
+
+    subgraph Traces["Tracing Pipeline"]
+
+        OTel["OpenTelemetry"]
+        OTLP["OTLP gRPC"]
+        Tempo["Grafana Tempo"]
+
+        OTel --> OTLP --> Tempo
+
+    end
+
+    Backend --> M
+    Backend --> L
+    Backend --> OTel
+
+    Grafana["Grafana Visualization"]
+
+    Grafana --> P
+    Grafana --> Loki
+    Grafana --> Tempo
+```
+
+### Metrics — Prometheus
+
+Custom HTTP middleware instruments application requests.
+
+| Metric | Type | Operational Purpose |
 |---|---|---|
-| http_requests_total | Counter | Total HTTP requests |
-| http_active_requests | Gauge | In-flight HTTP requests |
-| http_request_duration_seconds | Histogram | HTTP request latency |
+| http_requests_total | Counter | Request volume, throughput and errors |
+| http_active_requests | Gauge | Concurrent in-flight requests |
+| http_request_duration_seconds | Histogram | Request latency distribution |
 
-Request counters and latency histograms use labels for:
+Counters and histograms contain:
 
 - HTTP method.
 - Route template.
-- HTTP response status.
+- HTTP status code.
 
-Using route templates rather than arbitrary request URLs
-helps control metric-label cardinality.
+Route templates are used instead of arbitrary request URLs to limit metric-label cardinality.
 
-### Monitoring Architecture
+Unmatched requests use a fixed route label.
 
-```mermaid
-flowchart LR
-    Client["Client"]
-    API["Go API"]
-    Middleware["Metrics Middleware"]
-    Endpoint["/metrics"]
-    Prometheus["Prometheus"]
+The `/metrics` endpoint is excluded from custom request instrumentation to prevent scrape traffic from affecting application-request metrics.
 
-    Client --> API
-    API --> Middleware
-    Middleware --> Endpoint
-    Prometheus -->|Scrape every 15s| Endpoint
+### Prometheus Configuration
+
+```yaml
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: "ai-classroom-backend"
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["localhost:8081"]
 ```
 
-### Metrics Endpoint
+### PromQL Examples
 
-```text
-GET http://localhost:8081/metrics
-```
-
-### Prometheus Query Examples
-
-Request rate:
+#### Total Request Rate
 
 ```promql
 sum(rate(http_requests_total[5m]))
 ```
 
-Request rate by route:
+#### Request Rate by Endpoint
 
 ```promql
 sum by (route) (
-    rate(http_requests_total[5m])
+  rate(http_requests_total[5m])
 )
 ```
 
-HTTP 5xx error ratio:
+#### HTTP Error Rate
 
 ```promql
 sum(rate(http_requests_total{status=~"5.."}[5m]))
@@ -848,89 +1065,320 @@ sum(rate(http_requests_total{status=~"5.."}[5m]))
 sum(rate(http_requests_total[5m]))
 ```
 
-95th percentile request latency:
+#### Average Request Latency
+
+```promql
+sum(rate(http_request_duration_seconds_sum[5m]))
+/
+sum(rate(http_request_duration_seconds_count[5m]))
+```
+
+#### P95 Latency by Route
 
 ```promql
 histogram_quantile(
-    0.95,
-    sum by (le, route) (
-        rate(http_request_duration_seconds_bucket[5m])
-    )
+  0.95,
+  sum by (le, route) (
+    rate(http_request_duration_seconds_bucket[5m])
+  )
 )
 ```
 
-Currently active HTTP requests:
+#### P99 Latency
+
+```promql
+histogram_quantile(
+  0.99,
+  sum by (le) (
+    rate(http_request_duration_seconds_bucket[5m])
+  )
+)
+```
+
+#### Active Requests
 
 ```promql
 http_active_requests
 ```
 
-These metrics can be visualized through Prometheus
-or an external Grafana installation.
+#### Latency Heatmap
 
-Kafka workers also emit logs covering:
-
-- Job dispatch.
-- Partition and offset information.
-- Chunk-processing progress.
-- Provider quota failures.
-- Retry scheduling.
-- Checkpoint persistence.
-- Job completion.
+```promql
+sum by (le) (
+  rate(http_request_duration_seconds_bucket[5m])
+)
+```
 
 ---
 
-## Authentication and Security
+### Structured Logging — Go slog
 
-The application implements authentication and account
-verification through the Go backend.
+The backend initializes the standard Go structured-logging package, `log/slog`.
 
-### Implemented Security Mechanisms
+Application logs are written to:
 
-- JWT-based authentication.
-- Email OTP verification.
-- Password recovery through email OTP.
-- Cryptographic OTP protection.
-- Protected learning-management endpoints.
-- Environment-based credential configuration.
-- User-associated persistent resources.
-- Configured CORS origins.
+- Standard output.
+- A persistent local log file.
 
-### Authentication Flow
+When the backend runs from the `backend/` directory:
+
+```text
+backend/logs/app.log
+```
+
+HTTP request middleware records:
+
+- Request method.
+- Route.
+- Response status.
+- Processing duration in milliseconds.
+
+Illustrative structured log:
+
+```json
+{
+  "time": "2026-01-01T10:00:00Z",
+  "level": "INFO",
+  "msg": "HTTP request completed",
+  "method": "GET",
+  "route": "/api/health",
+  "status": 200,
+  "duration_ms": 4
+}
+```
+
+The duration shown is illustrative, not a measured performance benchmark.
+
+Structured JSON logging enables machine-readable filtering and operational analysis.
+
+---
+
+### Log Collection — Grafana Alloy
+
+Grafana Alloy acts as the log-collection component.
+
+Its responsibilities include:
+
+- Discovering the backend log file.
+- Reading newly written log records.
+- Assigning application-identifying labels.
+- Forwarding records to Loki.
+
+Configuration:
+
+```alloy
+local.file_match "app_logs" {
+  path_targets = [{
+    __path__ = "/logs/app.log",
+    job      = "ai-classroom-backend",
+  }]
+}
+
+loki.source.file "backend" {
+  targets    = local.file_match.app_logs.targets
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://localhost:3100/loki/api/v1/push"
+  }
+}
+```
+
+The backend log directory must be accessible to Alloy through the configured `/logs` path.
+
+---
+
+### Centralized Logging — Grafana Loki
+
+Loki receives and stores logs forwarded by Alloy.
+
+The current local Loki configuration uses:
+
+- TSDB indexing.
+- Schema version v13.
+- Filesystem-backed storage.
+- Single-instance replication.
+
+#### LogQL Examples
+
+All application logs:
+
+```logql
+{job="ai-classroom-backend"}
+```
+
+Parse structured JSON logs:
+
+```logql
+{job="ai-classroom-backend"} | json
+```
+
+Error-level logs:
+
+```logql
+{job="ai-classroom-backend"}
+| json
+| level="ERROR"
+```
+
+HTTP server errors:
+
+```logql
+{job="ai-classroom-backend"}
+| json
+| status >= 500
+```
+
+Slow HTTP requests:
+
+```logql
+{job="ai-classroom-backend"}
+| json
+| duration_ms > 1000
+```
+
+The checked-in Alloy pipeline collects the Go backend log file. Python and Kafka worker logs are not yet integrated into this centralized pipeline.
+
+---
+
+### HTTP Tracing — OpenTelemetry
+
+OpenTelemetry instruments Gin HTTP requests and exports spans through OTLP gRPC.
+
+The backend tracing configuration includes:
+
+| Configuration | Value |
+|---|---|
+| Service name | ai-classroom-backend |
+| Instrumentation | otelgin |
+| Trace exporter | OTLP gRPC |
+| Export endpoint | localhost:4317 |
+| Export strategy | Batch span processing |
+| Context propagation | W3C TraceContext |
+| Shutdown timeout | 5 seconds |
+
+### Tracing Execution Flow
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as Go Auth API
-    participant D as PostgreSQL
-    participant E as Resend
 
-    U->>A: Register
-    A->>D: Create user and OTP state
-    A->>E: Send verification email
-    E-->>U: Verification OTP
-    U->>A: Verify OTP
-    A->>D: Update verification status
-    U->>A: Login
-    A->>D: Validate credentials
-    A-->>U: JWT access token
-    U->>A: Protected request with Bearer token
-    A-->>U: Authorized response
+    participant C as Client
+    participant G as Gin Backend
+    participant O as OpenTelemetry SDK
+    participant T as Tempo
+    participant F as Grafana
+
+    C->>G: HTTP request
+
+    G->>O: Begin HTTP span
+
+    G->>G: Execute application processing
+
+    G->>O: Complete HTTP span
+
+    G-->>C: HTTP response
+
+    O->>T: Export span batch through OTLP gRPC
+
+    F->>T: Query trace
+
+    T-->>F: Return trace information
 ```
 
-Secrets must be configured locally through environment
-variables and must never be committed to version control.
+The tracer provider registers a deferred shutdown procedure to flush pending telemetry during applicable shutdown paths.
 
-The current authentication implementation protects the
-Go application APIs. Direct AI-engine endpoints require
-additional authentication and rate limiting before
-public deployment.
+### Trace Storage — Grafana Tempo
+
+Tempo receives and stores exported trace information.
+
+The local configuration uses:
+
+- OTLP gRPC ingestion.
+- Local write-ahead log storage.
+- Local trace-block storage.
+- Loopback-bound service endpoints.
+
+#### TraceQL Examples
+
+Find traces associated with the backend:
+
+```traceql
+{ resource.service.name = "ai-classroom-backend" }
+```
+
+Find slow spans:
+
+```traceql
+{ duration > 1s }
+```
+
+Find error spans:
+
+```traceql
+{ status = error }
+```
+
+Current tracing instrumentation covers the Go HTTP layer.
+
+Full distributed tracing across Python, Kafka, PostgreSQL and external providers remains future work.
+
+---
+
+### Unified Visualization — Grafana
+
+Grafana serves as the visualization and exploration layer for application telemetry.
+
+| Data Source | Operational Use |
+|---|---|
+| Prometheus | Throughput, errors, latency and concurrency |
+| Loki | Structured application-log investigation |
+| Tempo | HTTP trace exploration |
+
+Recommended dashboard panels:
+
+| Panel | Visualization |
+|---|---|
+| Request throughput | Time series |
+| Active requests | Stat or time series |
+| HTTP error rate | Time series |
+| Average latency | Time series |
+| P95 latency | Time series |
+| P99 latency | Time series |
+| Latency distribution | Heatmap |
+| HTTP status breakdown | Bar chart |
+| Application logs | Logs panel |
+
+Grafana is configured separately from the application Docker Compose stack. Dashboard definitions and automatic data-source provisioning are not currently version-controlled.
+
+### Operational Investigation Workflow
+
+```mermaid
+flowchart TD
+
+    A["Application Performance Issue"]
+
+    B["Prometheus: Identify latency or error increase"]
+
+    C["Loki: Inspect relevant application logs"]
+
+    D["Tempo: Inspect slow or failed HTTP traces"]
+
+    E["Identify suspected bottleneck"]
+
+    F["Apply fix and verify telemetry"]
+
+    A --> B --> C --> D --> E --> F
+```
+
+Metrics, logs and traces can be inspected together manually. Automatic trace-ID correlation between logs and traces remains a planned enhancement.
 
 ---
 
 ## API Reference
 
-### Go Application Backend
+### Go Backend
 
 Base URL:
 
@@ -938,47 +1386,48 @@ Base URL:
 http://localhost:8081/api
 ```
 
-#### Authentication
+### Authentication
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /auth/register | Register a user |
-| POST | /auth/login | Authenticate a user |
-| POST | /auth/send-otp | Send verification OTP |
-| POST | /auth/verify-otp | Verify email OTP |
+| POST | /auth/register | Register account |
+| POST | /auth/login | Authenticate verified user |
+| POST | /auth/resend-verification | Resend verification link |
+| POST | /auth/verify-email | Consume verification token |
 | POST | /auth/forgot-password | Request password recovery |
 | POST | /auth/reset-password | Reset password |
 | GET | /auth/profile | Retrieve authenticated profile |
 
-#### Learning Management
+### Learning Management
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | /learning/sessions | Create learning session |
-| POST | /learning/notes | Save study notes |
+| POST | /learning/notes | Save educational notes |
 | GET | /learning/notes | Retrieve saved notes |
+| DELETE | /learning/notes/:id | Delete saved note |
 | POST | /learning/notes/:id/share | Enable note sharing |
 | DELETE | /learning/notes/:id/share | Disable note sharing |
 | GET | /learning/shared-notes/:token | Retrieve shared note |
 
-#### AI Job Management
+Learning endpoints require JWT authentication.
+
+### AI Job Management
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /learning/ai-jobs | Submit background AI job |
-| GET | /learning/ai-jobs | List user AI jobs |
-| GET | /learning/ai-jobs/:id | Retrieve job details |
+| POST | /learning/ai-jobs | Submit background job |
+| GET | /learning/ai-jobs | List user's AI jobs |
+| GET | /learning/ai-jobs/:id | Retrieve job progress |
 
-Learning and AI-job endpoints require JWT authentication.
+### System Endpoints
 
-#### System Endpoints
+These paths are relative to the backend server root.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /api/health | Backend health check |
-| GET | /metrics | Prometheus metrics |
-
-System endpoint paths are relative to the server root.
+| GET | /api/health | Application health check |
+| GET | /metrics | Prometheus metric exposition |
 
 ### Python AI Engine
 
@@ -990,25 +1439,23 @@ http://localhost:8000/api
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | /youtube/transcript | Retrieve YouTube transcript |
-| POST | /youtube/process | Process YouTube learning content |
-| POST | /transcription | Audio transcription/translation |
+| POST | /youtube/transcript | Retrieve video transcript |
+| POST | /youtube/process | Process video learning content |
+| POST | /transcription | Audio transcription or translation |
 | POST | /translate | Translate transcript |
 | POST | /tutor | Generate contextual tutor response |
 | POST | /tutor/speak | Generate tutor speech |
 | POST | /speech | Generate speech audio |
 
-Additional system endpoints:
+### Interactive API Documentation
 
 ```text
-GET http://localhost:8000/health
-GET http://localhost:8000/docs
+http://localhost:8000/docs
 ```
 
-FastAPI provides interactive OpenAPI documentation
-through Swagger UI.
+FastAPI provides interactive OpenAPI documentation through Swagger UI.
 
-### Example: AI Tutor Request
+### Example AI Tutor Request
 
 ```bash
 curl -X POST http://localhost:8000/api/tutor \
@@ -1020,17 +1467,7 @@ curl -X POST http://localhost:8000/api/tutor \
   }'
 ```
 
-Example response structure:
-
-```json
-{
-  "success": true,
-  "answer": "A Kafka consumer group is...",
-  "language": "en"
-}
-```
-
-### Example: Submit Background AI Job
+### Example Background AI Job
 
 ```bash
 curl -X POST http://localhost:8081/api/learning/ai-jobs \
@@ -1051,8 +1488,7 @@ curl -X POST http://localhost:8081/api/learning/ai-jobs \
   }'
 ```
 
-Use an existing learning session owned by the
-authenticated user.
+Use an existing learning session owned by the authenticated user.
 
 ---
 
@@ -1064,19 +1500,47 @@ ai-classroom/
 ├── backend/
 │   ├── config/
 │   ├── database/
+│   │   ├── migrate.go
+│   │   └── postgres.go
+│   │
 │   ├── handlers/
 │   │   ├── auth_handler.go
 │   │   ├── learning_handler.go
 │   │   ├── ai_job_handler.go
 │   │   └── health_handler.go
+│   │
 │   ├── middleware/
 │   │   ├── auth.go
+│   │   ├── logger.go
 │   │   └── metrics.go
-│   ├── models/
+│   │
 │   ├── monitoring/
+│   │   ├── logger.go
+│   │   ├── metrics.go
+│   │   └── tracing.go
+│   │
+│   ├── models/
+│   │   ├── auth.go
+│   │   ├── auth_token.go
+│   │   ├── learning.go
+│   │   └── user.go
+│   │
 │   ├── repositories/
+│   │   ├── auth_token_repository.go
+│   │   ├── learning_repository.go
+│   │   └── user_repository.go
+│   │
 │   ├── routes/
+│   │   └── routes.go
+│   │
 │   ├── services/
+│   │   ├── auth_token_service.go
+│   │   ├── token_crypto.go
+│   │   ├── email_service.go
+│   │   ├── jwt_service.go
+│   │   ├── learning_service.go
+│   │   └── user_service.go
+│   │
 │   ├── main.go
 │   └── go.mod
 │
@@ -1086,22 +1550,29 @@ ai-classroom/
 │   │   │   ├── tutor.py
 │   │   │   ├── translation.py
 │   │   │   └── speech.py
+│   │   │
 │   │   ├── services/
 │   │   │   ├── llm.py
 │   │   │   ├── job_llm.py
+│   │   │   ├── ollama_client.py
 │   │   │   ├── transcription.py
 │   │   │   ├── translation.py
+│   │   │   ├── tutor.py
 │   │   │   ├── speech.py
 │   │   │   └── tts.py
+│   │   │
 │   │   ├── config.py
 │   │   └── main.py
+│   │
 │   ├── kafka/
 │   │   ├── config.py
 │   │   ├── producer.py
 │   │   └── consumer.py
+│   │
 │   ├── workers/
 │   │   ├── job_worker.py
 │   │   └── scheduler.py
+│   │
 │   └── requirements.txt
 │
 ├── frontend/
@@ -1118,13 +1589,21 @@ ai-classroom/
 │   └── migrations/
 │
 ├── infrastructure/
-│   └── prometheus/
-│       └── prometheus.yml
+│   ├── alloy/
+│   │   └── config.alloy
+│   ├── loki/
+│   │   └── loki.yml
+│   ├── prometheus/
+│   │   └── prometheus.yml
+│   └── tempo/
+│       └── tempo.yml
 │
 ├── docker-compose.yml
 ├── Makefile
 └── README.md
 ```
+
+The structure above highlights primary implementation files rather than every repository artifact.
 
 ---
 
@@ -1132,50 +1611,53 @@ ai-classroom/
 
 ### Prerequisites
 
-Install the following development tools:
-
-- Go version compatible with backend/go.mod.
-- Python 3.11 or a compatible newer version.
+- Go version compatible with `backend/go.mod`.
+- Python 3.11 or another compatible version.
 - Node.js compatible with the project's Vite version.
 - npm.
 - PostgreSQL.
 - Docker and Docker Compose.
 - Git.
+- Prometheus.
+- Grafana.
+- Grafana Alloy.
+- Loki.
+- Tempo.
 
-External service credentials:
+External credentials:
 
 - Gemini API key.
-- Groq API key, if using Groq inference or fallback.
-- Resend API key.
-- Authorized sender email configuration.
+- Groq API key, when required.
+- SMTP credentials.
+- Authorized sender email address.
 
-### 1. Clone the Repository
+### 1. Clone Repository
 
 ```bash
 git clone https://github.com/Devtejesh/ai-classroom.git
+
 cd ai-classroom
+
+git checkout feature/secure-email-auth
 ```
 
-### 2. Configure PostgreSQL
+The feature branch contains the secure authentication and expanded observability implementation described in this README.
 
-Create a PostgreSQL database:
+### 2. Configure PostgreSQL
 
 ```bash
 sudo -u postgres createdb ai_classroom
 ```
 
-Configure the database user and password for your
-local PostgreSQL installation.
+Configure the database user and password for your local PostgreSQL installation.
 
 ### 3. Configure Backend Environment
-
-Create the backend environment file:
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-Configure the following values:
+Configure the backend environment:
 
 ```env
 SERVER_PORT=8081
@@ -1188,16 +1670,26 @@ DB_NAME=ai_classroom
 DB_SSLMODE=disable
 
 JWT_SECRET=YOUR_RANDOM_JWT_SECRET
-OTP_HMAC_SECRET=YOUR_RANDOM_OTP_SECRET
 
-RESEND_API_KEY=YOUR_RESEND_API_KEY
-EMAIL_FROM=YOUR_VERIFIED_SENDER
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=YOUR_SMTP_USER
+SMTP_PASSWORD=YOUR_SMTP_PASSWORD
+
+EMAIL_FROM=YOUR_AUTHORIZED_EMAIL
+
+FRONTEND_URL=http://localhost:5174
 ```
 
-Use unique, cryptographically random secrets for JWT
-and OTP configuration.
+Generate a cryptographically random JWT secret:
 
-### 4. Start Kafka Infrastructure
+```bash
+openssl rand -hex 32
+```
+
+The checked-in backend environment example may not contain every required authentication setting. Add the necessary values locally.
+
+### 4. Start Kafka
 
 From the repository root:
 
@@ -1205,21 +1697,19 @@ From the repository root:
 docker compose up -d kafka
 ```
 
-Verify the running container:
+Verify the container:
 
 ```bash
 docker compose ps
 ```
 
-View Kafka logs:
+Inspect Kafka logs:
 
 ```bash
 docker compose logs -f kafka
 ```
 
 ### 5. Start Go Backend
-
-Open a new terminal:
 
 ```bash
 cd backend
@@ -1239,8 +1729,6 @@ http://localhost:8081
 
 ### 6. Configure Python AI Engine
 
-Open another terminal:
-
 ```bash
 cd ai-engine
 
@@ -1251,7 +1739,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Create `ai-engine/.env` with the following configuration:
+Configure `ai-engine/.env`:
 
 ```env
 AI_PROVIDER=gemini
@@ -1269,12 +1757,11 @@ KAFKA_TOPIC=ai.chunks.process
 KAFKA_CONSUMER_GROUP=ai-classroom-worker
 ```
 
-Configure `TTS_MODEL` with a speech model supported
-by your Gemini API account when required.
+Configure a supported TTS model when required.
 
-Model availability and provider quotas may vary.
+External model availability and quotas depend on provider configuration.
 
-### 7. Start Python AI Engine
+### 7. Start Python AI Service
 
 ```bash
 python -m uvicorn app.main:app \
@@ -1283,15 +1770,9 @@ python -m uvicorn app.main:app \
   --reload
 ```
 
-AI Engine documentation:
-
-```text
-http://localhost:8000/docs
-```
-
 ### 8. Start Kafka Worker and Scheduler
 
-Open another terminal:
+In another terminal:
 
 ```bash
 cd ai-engine
@@ -1301,13 +1782,9 @@ source .venv/bin/activate
 python -m workers.job_worker
 ```
 
-The worker entry point initializes the Kafka topic,
-starts the background scheduler thread, and begins
-consuming AI job events.
+The worker initializes the Kafka topic, starts the background scheduler, and consumes AI job events.
 
 ### 9. Start React Frontend
-
-Open another terminal:
 
 ```bash
 cd frontend
@@ -1323,41 +1800,9 @@ Open:
 http://localhost:5174
 ```
 
-The repository currently configures Vite to use port 5174.
+### 10. Start Prometheus
 
-### 10. Verify Services
-
-```bash
-curl http://localhost:8081/api/health
-```
-
-```bash
-curl http://localhost:8000/health
-```
-
-```bash
-curl http://localhost:8081/metrics
-```
-
-```bash
-docker compose ps
-```
-
-### Local Service Ports
-
-| Service | Port |
-|---|---:|
-| React Frontend | 5174 |
-| Go Backend | 8081 |
-| Python AI Engine | 8000 |
-| PostgreSQL | 5432 |
-| Kafka External Listener | 9092 |
-| Prometheus, when started separately | 9090 |
-
-### Start Prometheus
-
-With Prometheus installed locally, run from the
-repository root:
+From the repository root, with Prometheus installed:
 
 ```bash
 prometheus \
@@ -1370,6 +1815,57 @@ Open:
 http://localhost:9090
 ```
 
+### 11. Configure Remaining Observability Services
+
+The current Docker Compose configuration manages Kafka only.
+
+Loki, Tempo, Alloy and Grafana must be started separately using compatible installations or containers.
+
+| Service | Configuration |
+|---|---|
+| Loki | infrastructure/loki/loki.yml |
+| Tempo | infrastructure/tempo/tempo.yml |
+| Alloy | infrastructure/alloy/config.alloy |
+| Grafana | External installation and data-source configuration |
+
+Requirements:
+
+- Make the backend log directory available to Alloy at `/logs`.
+- Provide writable storage for Tempo under `/data/tempo`.
+- Ensure Loki is reachable from Alloy.
+- Ensure Tempo's OTLP receiver is reachable from the backend.
+- Configure Grafana with Prometheus, Loki and Tempo data sources.
+
+The checked-in configuration uses localhost networking. When running services inside containers, configure suitable networking or use Linux host networking where appropriate.
+
+### Grafana Data Sources
+
+For services sharing the host network:
+
+| Data Source | URL |
+|---|---|
+| Prometheus | http://localhost:9090 |
+| Loki | http://localhost:3100 |
+| Tempo | http://localhost:3200 |
+
+For isolated containers, use the corresponding network-reachable service addresses.
+
+### Local Service Ports
+
+| Service | Port |
+|---|---:|
+| React Frontend | 5174 |
+| Go Backend | 8081 |
+| Python AI Engine | 8000 |
+| PostgreSQL | 5432 |
+| Kafka External Listener | 9092 |
+| Prometheus | 9090 |
+| Grafana Default | 3000 |
+| Loki | 3100 |
+| Tempo HTTP | 3200 |
+| Tempo OTLP gRPC | 4317 |
+| Tempo Internal gRPC | 9096 |
+
 ### Frontend Production Build
 
 ```bash
@@ -1378,177 +1874,295 @@ cd frontend
 npm run build
 ```
 
-The generated frontend assets are available in `dist/`.
+Generated frontend assets are available in:
+
+```text
+frontend/dist/
+```
+
+---
+
+## Operational Runbook
+
+### Verify Application Services
+
+```bash
+curl http://localhost:8081/api/health
+
+curl http://localhost:8000/health
+
+docker compose ps
+```
+
+### Verify Prometheus
+
+```bash
+curl http://localhost:8081/metrics
+
+curl http://localhost:9090/-/ready
+```
+
+Check Prometheus targets:
+
+```text
+http://localhost:9090/targets
+```
+
+Generate application traffic:
+
+```bash
+for i in $(seq 1 20); do
+  curl -s http://localhost:8081/api/health
+done
+```
+
+Query:
+
+```promql
+http_requests_total
+```
+
+### Verify Structured Logs
+
+From the repository root:
+
+```bash
+tail -f backend/logs/app.log
+```
+
+Generate an HTTP request and confirm that a structured log record is written.
+
+### Verify Loki
+
+```bash
+curl http://localhost:3100/ready
+```
+
+In Grafana Explore, select Loki and query:
+
+```logql
+{job="ai-classroom-backend"}
+```
+
+### Verify Tempo
+
+```bash
+curl http://localhost:3200/ready
+```
+
+Generate backend requests and search using the Tempo data source in Grafana:
+
+```traceql
+{ resource.service.name = "ai-classroom-backend" }
+```
+
+### Common Troubleshooting
+
+| Symptom | Investigation |
+|---|---|
+| Prometheus target DOWN | Verify backend port and scrape configuration |
+| Grafana shows no metrics | Verify data source, time range and generated traffic |
+| Loki receives no logs | Check Alloy file path, permissions and Loki connectivity |
+| Tempo shows no traces | Check OTLP endpoint, receiver configuration and exporter errors |
+| Kafka jobs remain queued | Verify scheduler, broker, worker and retry eligibility |
+| Email verification fails | Check SMTP configuration and token expiration |
+| Previously issued JWT rejected | Check token expiry and database session version |
+
+These checks provide a local operational verification workflow. They do not replace automated integration, security, concurrency, or performance testing.
 
 ---
 
 ## Engineering Decisions
 
-### Why Go for Application APIs?
+### ADR-001: Separate Application and AI Services
 
-Go provides a straightforward concurrency model,
-strong typing, efficient server execution, and a mature
-ecosystem for building backend services.
+**Decision:** Use Go for application services and Python for specialized AI workloads.
 
-The Go service handles authentication, application
-business logic, database persistence, and job management.
+**Rationale:** Go provides efficient HTTP services and a straightforward concurrency model, while Python provides a mature ecosystem for AI inference and speech processing.
 
-### Why Python for AI Workloads?
+**Trade-off:** Independent services introduce additional deployment, networking, and observability requirements.
 
-Python provides access to a mature ecosystem of AI,
-LLM, transcription, and speech-processing libraries.
+### ADR-002: Asynchronous AI Workloads
 
-Separating AI functionality into Python allows the
-application to integrate specialized AI tooling without
-coupling it tightly to the Go backend.
+**Decision:** Use Kafka-backed processing for expensive note-generation and translation workloads.
 
-### Why Kafka Instead of Synchronous AI Requests?
+**Rationale:** Long-running inference should not unnecessarily block user-facing HTTP requests.
 
-Notes generation and transcript translation may require
-multiple external AI calls.
+**Trade-off:** Asynchronous processing introduces job-state management, eventual result availability, and additional infrastructure.
 
-Synchronous execution can increase request duration,
-make failures difficult to recover from, and tie up
-application resources.
+### ADR-003: PostgreSQL as Authoritative State
 
-Kafka-based dispatch separates job submission from
-execution and enables background processing.
+**Decision:** Store processing state in PostgreSQL while using Kafka for event delivery.
 
-### Why PostgreSQL Alongside Kafka?
+**Rationale:** Transactions, constraints, locks and checkpoints provide a durable foundation for application-level recovery.
 
-Kafka transports job events, while PostgreSQL stores
-authoritative processing state.
+**Trade-off:** Database coordination adds persistence overhead and requires careful transaction management.
 
-PostgreSQL provides transactional updates, checkpoints,
-constraints, retry timestamps, and application data.
+### ADR-004: Chunk-Level Processing
 
-This combination allows events to be replayed without
-relying exclusively on Kafka offsets for business-state
-management.
+**Decision:** Process lengthy transcripts incrementally.
 
-### Why Chunk-Based AI Processing?
+**Rationale:** Smaller processing units improve checkpoint granularity and reduce the amount of successful work repeated after failures.
 
-Long transcripts can exceed practical model input limits
-or consume significant inference resources.
+**Trade-off:** Chunking can introduce additional provider requests and requires careful assembly of generated results.
 
-Chunk-based execution allows workloads to be processed
-incrementally, supports progress tracking, and reduces
-the amount of successful work that must be repeated
-after a failure.
+### ADR-005: Multi-Provider AI Integration
 
-### Why Multi-Provider AI Integration?
+**Decision:** Support configurable Gemini and Groq inference providers.
 
-External AI providers may experience quota exhaustion,
-temporary failures, or model availability changes.
+**Rationale:** Reduce dependence on a single provider and support alternative inference paths during failures.
 
-A configurable provider abstraction reduces dependence
-on a single inference provider.
+**Trade-off:** Providers differ in output behavior, rate limits, latency and model capabilities.
 
-Persisted cooldown information enables quota-aware
-background scheduling.
+### ADR-006: Database-Backed JWT Session Versioning
 
-### Why Prometheus?
+**Decision:** Include a session version in JWT claims and validate it against persistent user state.
 
-Prometheus exposes measurable backend behavior through
-request counters, active-request gauges, and latency
-histograms.
+**Rationale:** Previously issued JWTs can be invalidated after password reset.
 
-This establishes an observability foundation for
-performance analysis and operational debugging.
+**Trade-off:** Protected requests require an additional database lookup, reducing the purely stateless nature of JWT authentication.
+
+### ADR-007: Three-Pillar Observability
+
+**Decision:** Combine Prometheus, structured logging, Alloy, Loki, OpenTelemetry, Tempo and Grafana.
+
+**Rationale:** Metrics identify aggregate symptoms, logs provide operational details, and traces reveal individual request behavior.
+
+**Trade-off:** Additional telemetry services consume resources and require configuration, retention management and access controls.
+
+### ADR-008: Controlled Metric Cardinality
+
+**Decision:** Label HTTP metrics using route templates instead of arbitrary request URLs.
+
+**Rationale:** Prevent user identifiers and dynamic URLs from generating unnecessary metric time series.
+
+**Trade-off:** Metrics provide aggregated route-level behavior rather than per-user request history.
 
 ---
 
 ## Current Limitations
 
-AI Classroom is currently an actively developed,
-locally runnable application with production-oriented
-architectural patterns.
+AI Classroom is an actively developed application implementing production-oriented engineering patterns.
 
-The following limitations remain:
+Remaining limitations include:
 
-- The complete application stack is not yet deployed
-  to public cloud infrastructure.
-- Docker Compose currently manages Kafka rather than
-  every application service.
-- The local Kafka configuration uses a single broker
-  and does not provide broker-level high availability.
-- The current tutor uses transcript context injection,
-  not embedding-based semantic retrieval.
-- Direct AI-engine endpoints require further access
-  control and rate limiting before public exposure.
-- External AI inference calls remain dependent on
-  provider quotas and model availability.
-- The current worker design can hold a database
-  transaction open during an external AI call.
-- End-to-end exactly-once inference execution is
-  not guaranteed.
-- Production-scale load testing and published performance
-  benchmarks are not yet available.
+- The complete application stack is not yet publicly deployed.
+- Docker Compose currently manages Kafka rather than every application and telemetry service.
+- Kafka uses a single-broker local topology.
+- Grafana dashboards and data-source provisioning are not version-controlled.
+- The tutor uses transcript context injection rather than embedding-based RAG.
+- Direct AI endpoints require additional authentication and rate limiting before public exposure.
+- Provider quotas and availability remain external dependencies.
+- Worker transactions may remain open during external AI inference calls.
+- End-to-end exactly-once AI inference execution is not guaranteed.
+- Full distributed tracing across application services, Kafka and databases is not yet implemented.
+- Automatic log-to-trace correlation is not yet established.
+- Production-scale load testing and published performance benchmarks remain pending.
+- Local telemetry configurations require further security hardening before external exposure.
 
 ---
 
 ## Roadmap
 
+### Application Engineering
+
+- [x] Go and Gin application backend.
+- [x] Python and FastAPI AI service.
+- [x] Contextual AI tutoring.
+- [x] Multilingual transcript processing.
+- [x] Secure email verification.
+- [x] Password recovery.
+- [x] JWT session versioning.
+- [x] Learning document management.
+- [ ] API gateway or unified reverse proxy.
+- [ ] Advanced request rate limiting.
+- [ ] Redis-based caching.
+- [ ] Automated integration testing.
+
 ### AI Engineering
 
-- [ ] Embedding-based semantic retrieval.
+- [x] Gemini integration.
+- [x] Groq integration.
+- [x] Contextual prompt construction.
+- [x] AI-generated educational notes.
+- [x] Speech processing.
+- [x] Text-to-speech integration.
+- [ ] Integrate local Ollama inference into provider routing.
+- [ ] Embedding generation.
 - [ ] Vector database integration.
-- [ ] Retrieval-Augmented Generation (RAG).
-- [ ] PDF and image-based multimodal tutoring.
-- [ ] Token usage and inference cost tracking.
+- [ ] Retrieval-Augmented Generation.
 - [ ] Automated quiz generation.
-- [ ] AI response quality evaluation.
-- [ ] Streaming tutor responses.
+- [ ] Streaming AI responses.
+- [ ] Model evaluation.
+- [ ] Token usage and inference cost monitoring.
 
-### Backend and Distributed Systems
+### Distributed Systems
 
-- [ ] API gateway or unified reverse proxy.
-- [ ] AI-engine authentication and rate limiting.
-- [ ] Redis-based caching.
-- [ ] Dead-letter topic for unrecoverable events.
+- [x] Kafka-backed job processing.
+- [x] Persistent scheduler.
+- [x] Chunk checkpoints.
+- [x] Duplicate job prevention.
+- [x] Manual consumer offset commits.
+- [x] Provider cooldown management.
+- [x] Exponential retry backoff.
+- [ ] Dead-letter topics.
 - [ ] Improved worker transaction boundaries.
-- [ ] Multi-worker concurrency testing.
+- [ ] Multi-worker concurrency validation.
 - [ ] Multi-broker Kafka deployment.
-- [ ] Integration and end-to-end testing.
+
+### Observability
+
+- [x] Prometheus HTTP metrics.
+- [x] Request counters.
+- [x] Active-request gauges.
+- [x] Latency histograms.
+- [x] Structured JSON logging.
+- [x] Grafana Alloy configuration.
+- [x] Loki configuration.
+- [x] OpenTelemetry HTTP instrumentation.
+- [x] Tempo configuration.
+- [ ] Version-controlled Grafana dashboards.
+- [ ] Automatic data-source provisioning.
+- [ ] Database query instrumentation.
+- [ ] Kafka consumer-lag monitoring.
+- [ ] Python AI service metrics and tracing.
+- [ ] Cross-service trace propagation.
+- [ ] Log and trace correlation.
+- [ ] Alerting and notification policies.
+- [ ] Service-level indicators and objectives.
 
 ### Infrastructure and DevOps
 
+- [x] Docker-based Kafka infrastructure.
+- [x] Version-controlled database migrations.
+- [x] Environment-based configuration.
 - [ ] Complete application containerization.
-- [ ] CI/CD pipeline using GitHub Actions.
-- [ ] Grafana monitoring dashboards.
-- [ ] Centralized structured logging.
-- [ ] Kafka consumer-lag monitoring.
+- [ ] CI/CD using GitHub Actions.
+- [ ] Automated deployment workflows.
 - [ ] Cloud deployment.
-- [ ] HTTPS and production configuration.
-- [ ] Load testing and performance benchmarking.
-
-### User Experience
-
-- [ ] Progressive Web App support.
-- [ ] Mobile installation experience.
-- [ ] Enhanced learning analytics.
-- [ ] Persistent conversation history.
-- [ ] Personalized learning recommendations.
+- [ ] HTTPS and hardened production configuration.
+- [ ] Backup and disaster-recovery procedures.
+- [ ] Load testing and capacity planning.
 
 ---
 
-## Engineering Competencies Demonstrated
+## Engineering Competencies
 
-AI Classroom serves as a practical implementation
-of multiple AI and backend engineering disciplines.
+AI Classroom demonstrates the practical integration of multiple software-engineering disciplines within a single AI application.
 
-| Domain | Applied Concepts |
+| Engineering Domain | Applied Concepts |
 |---|---|
-| AI Engineering | LLM integration, prompt engineering, contextual AI, speech processing |
-| AI Reliability | Provider fallback, quota-aware scheduling, incremental inference |
-| Backend Engineering | REST APIs, middleware, authentication, layered architecture |
-| Distributed Systems | Event-driven processing, Kafka producers and consumers |
-| Messaging Reliability | Manual offset commits, idempotent producer configuration |
+| Backend Engineering | REST APIs, middleware, layered architecture, business logic |
+| AI Engineering | LLM integration, contextual prompts, provider fallback, speech processing |
+| Distributed Systems | Event-driven execution, asynchronous workers, Kafka |
+| Messaging Reliability | Idempotent producer configuration, manual offset commits |
 | Database Engineering | Transactions, JSONB, indexing, constraints, row-level locking |
-| Fault Tolerance | Retry scheduling, exponential backoff, checkpoint recovery |
-| Observability | Counters, gauges, histograms, operational logging |
-| Frontend Engineering | Typed React development, Markdown and mathematical rendering |
-| Infrastructure | Docker Compose, environment configuration, Git workflows |
+| Fault Tolerance | Dispatch leases, checkpoints, retries, quota-aware recovery |
+| Security Engineering | Secure tokens, hashing, transactional consumption, JWT session invalidation |
+| Observability | Metrics, logs, HTTP traces, telemetry pipelines |
+| Infrastructure Engineering | Docker, environment configuration, infrastructure definitions |
+| Frontend Engineering | Typed React components, interactive learning interfaces |
+| System Design | Service boundaries, failure handling, consistency and architectural trade-offs |
 
 ---
 
@@ -1556,22 +2170,20 @@ of multiple AI and backend engineering disciplines.
 
 **Active Development**
 
-AI Classroom is an engineering-focused educational
-application exploring reliable AI integration and
-event-driven backend systems.
+AI Classroom is an engineering-focused educational platform exploring reliable AI integration, distributed workload processing, secure application architecture, and observable backend systems.
 
-Its architecture emphasizes separation of concerns,
-persistent processing state, recoverable background
-workloads, and observable application behavior.
+The project emphasizes not only delivering AI-powered educational features, but also understanding the engineering required to make those features recoverable, maintainable, secure, and operationally visible.
 
 ---
 
 <div align="center">
 
-### AI Classroom
+# AI Classroom
 
-**Engineering intelligent learning systems with reliable backend architecture.**
+**Building intelligent learning experiences on reliable software foundations.**
 
-Go · Python · FastAPI · Apache Kafka · PostgreSQL · React · LLMs
+AI Engineering · Backend Systems · Distributed Computing · Security · Observability
+
+Go · Python · Kafka · PostgreSQL · React · Prometheus · Grafana · Alloy · Loki · Tempo · OpenTelemetry
 
 </div>

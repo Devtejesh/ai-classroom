@@ -6,6 +6,7 @@ import (
 
 	"ai-classroom/backend/config"
 
+	"github.com/XSAM/otelsql"
 	_ "github.com/lib/pq"
 )
 
@@ -20,7 +21,7 @@ func ConnectDB(cfg *config.Config) (*sql.DB, error) {
 		cfg.DBSSLMode,
 	)
 
-	db, err := sql.Open("postgres", dsn)
+	db, err := otelsql.Open("postgres", dsn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}

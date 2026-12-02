@@ -105,3 +105,16 @@ func (s *LearningService) GetSharedNote(
 		shareToken,
 	)
 }
+
+// DeleteNote removes a note owned by the logged-in user.
+func (s *LearningService) DeleteNote(
+	ctx context.Context,
+	userID int64,
+	noteID int64,
+) error {
+	return s.LearningRepository.DeleteNote(
+		ctx,
+		userID,
+		noteID,
+	)
+}

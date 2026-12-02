@@ -18,24 +18,30 @@ func NewJWTService(secret string) *JWTService {
 }
 
 type Claims struct {
-	UserID int64  `json:"user_id"`
-	Role   string `json:"role"`
+	UserID         int64  `json:"user_id"`
+	Role           string `json:"role"`
+	SessionVersion int64  `json:"session_version"`
 	jwt.RegisteredClaims
 }
 
 func (s *JWTService) GenerateToken(
 	userID int64,
 	role string,
+	sessionVersion int64,
 ) (string, error) {
 
 	now := time.Now()
 
 	claims := Claims{
-		UserID: userID,
-		Role:   role,
+		UserID:         userID,
+		Role:           role,
+		SessionVersion: sessionVersion,
+
 		RegisteredClaims: jwt.RegisteredClaims{
-			ExpiresAt: jwt.NewNumericDate(now.Add(24 * time.Hour)),
-			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(
+				now.Add(24 * time.Hour),
+			),
+			IssuedAt: jwt.NewNumericDate(now),
 		},
 	}
 

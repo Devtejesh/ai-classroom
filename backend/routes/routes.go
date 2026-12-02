@@ -16,7 +16,7 @@ func SetupRoutes(
 	router *gin.Engine,
 	db *sql.DB,
 	jwtService *services.JWTService,
-	otpService *services.OTPService,
+	authTokenService *services.AuthTokenService,
 ) {
 
 	router.GET("/metrics", gin.WrapH(promhttp.Handler()))
@@ -29,7 +29,7 @@ func SetupRoutes(
 	authHandler := handlers.NewAuthHandler(
 		userService,
 		jwtService,
-		otpService,
+		authTokenService,
 	)
 
 	learningRepository := repositories.NewLearningRepository(db)
@@ -49,14 +49,21 @@ func SetupRoutes(
 		{
 			auth.POST("/register", authHandler.Register)
 			auth.POST("/login", authHandler.Login)
-			auth.POST("/send-otp", authHandler.SendOTP)
-			auth.POST("/verify-otp", authHandler.VerifyOTP)
+			auth.POST(
+				"/resend-verification",
+				authHandler.ResendVerification,
+			)
+
+			auth.POST(
+				"/verify-email",
+				authHandler.VerifyEmail,
+			)
 			auth.POST("/forgot-password", authHandler.ForgotPassword)
 			auth.POST("/reset-password", authHandler.ResetPassword)
 
 			auth.GET(
 				"/profile",
-				middleware.AuthMiddleware(jwtService),
+				middleware.AuthMiddleware(jwtService, db),
 				authHandler.GetProfile,
 			)
 		}
@@ -64,7 +71,7 @@ func SetupRoutes(
 		learning := api.Group("/learning")
 
 		learning.Use(
-			middleware.AuthMiddleware(jwtService),
+			middleware.AuthMiddleware(jwtService, db),
 		)
 
 		{
@@ -98,6 +105,10 @@ func SetupRoutes(
 				learningHandler.GetNotes,
 			)
 
+			learning.DELETE(
+				"/notes/:id",
+				learningHandler.DeleteNote,
+			)
 			// New background AI job routes
 
 			learning.POST(

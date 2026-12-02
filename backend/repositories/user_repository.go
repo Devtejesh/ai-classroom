@@ -1,12 +1,13 @@
 package repositories
 
 import (
+	"ai-classroom/backend/models"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 
-	"ai-classroom/backend/models"
+	"github.com/lib/pq"
 )
 
 var ErrUserNotFound = errors.New("user not found")
@@ -53,8 +54,14 @@ func (r *UserRepository) Create(
 	)
 
 	if err != nil {
-		if err.Error() == `pq: duplicate key value violates unique constraint "users_email_key"` {
-			return ErrEmailAlreadyExists
+		var pqErr *pq.Error
+
+		if errors.As(err, &pqErr) {
+			if pqErr.Code == "23505" &&
+				pqErr.Constraint == "users_email_key" {
+
+				return ErrEmailAlreadyExists
+			}
 		}
 
 		return fmt.Errorf("failed to create user: %w", err)
@@ -76,7 +83,8 @@ func (r *UserRepository) GetByEmail(
 			role,
 			is_verified,
 			created_at,
-			updated_at
+			updated_at,
+			session_version
 		FROM users
 		WHERE email = $1
 	`
@@ -96,6 +104,7 @@ func (r *UserRepository) GetByEmail(
 		&user.IsVerified,
 		&user.CreatedAt,
 		&user.UpdatedAt,
+		&user.SessionVersion,
 	)
 
 	if err != nil {
@@ -122,7 +131,8 @@ func (r *UserRepository) GetByID(
 			role,
 			is_verified,
 			created_at,
-			updated_at
+			updated_at,
+			session_version
 		FROM users
 		WHERE id = $1
 	`
@@ -142,6 +152,7 @@ func (r *UserRepository) GetByID(
 		&user.IsVerified,
 		&user.CreatedAt,
 		&user.UpdatedAt,
+		&user.SessionVersion,
 	)
 
 	if err != nil {
@@ -163,7 +174,7 @@ func (r *UserRepository) UpdatePassword(
 	result, err := r.DB.ExecContext(
 		ctx,
 		`UPDATE users
-                 SET password_hash = $1, updated_at = CURRENT_TIMESTAMP
+                 SET password_hash = $1, updated_at = CURRENT_TIMESTAMP, session_version = session_version + 1
                  WHERE id = $2`,
 		passwordHash,
 		userID,
