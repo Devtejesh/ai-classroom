@@ -208,17 +208,37 @@ function AttachmentPreview({
 
 function App() {
   const [page, setPage] = useState<Page>("Home");
-
   const [authMode, setAuthMode] = useState<AuthMode>("register");
-  const [showAuth, setShowAuth] = useState(
-    () => !localStorage.getItem("ai_classroom_token"),
-  );
-  const [otpStep, setOtpStep] = useState(false);
-  const [passwordResetStep, setPasswordResetStep] = useState(false);
-  const [resetOTP, setResetOTP] = useState("");
-  const [newPassword, setNewPassword] = useState("");
 
-  const [otp, setOtp] = useState("");
+  const [authLinkType, setAuthLinkType] = useState(() => {
+    const path = window.location.pathname.replace(/\/$/, "");
+
+    if (path === "/verify-email") {
+      return "verify";
+    }
+
+    if (path === "/reset-password") {
+      return "reset";
+    }
+
+    return "";
+  });
+
+  const [emailLinkToken, setEmailLinkToken] = useState(() => {
+    const params = new URLSearchParams(window.location.hash.slice(1));
+
+    return params.get("token") || "";
+  });
+
+  const [showAuth, setShowAuth] = useState(
+    () => Boolean(authLinkType) || !localStorage.getItem("ai_classroom_token"),
+  );
+
+  const [emailSentStep, setEmailSentStep] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
+
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [user, setUser] = useState<User | null>(null);
 
   const [token, setToken] = useState(
@@ -282,6 +302,19 @@ function App() {
   const [history, setHistory] = useState<string[]>([]);
   const [savedNotes, setSavedNotes] = useState<SavedNote[]>([]);
 
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(null);
+
+const [deletingNoteId, setDeletingNoteId] = useState<number | null>(null);
+
+const [noteSearch, setNoteSearch] = useState("");
+
+const selectedNote = savedNotes.find(
+  (note) => note.id === selectedNoteId,
+);
+
+const filteredNotes = savedNotes.filter((note) =>
+  note.title.toLowerCase().includes(noteSearch.trim().toLowerCase()),
+);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteContent, setNoteContent] = useState("");
   const [notesLoading, setNotesLoading] = useState(false);
@@ -373,16 +406,21 @@ function App() {
   }, [messages, chatLoading]);
 
   /* Load saved notes whenever the Library page is opened */
-  useEffect(() => {
-    if (page !== "Library" || !token) return;
+ useEffect(() => {
+  if (!token) return;
 
-    fetchSavedNotes().catch((error) => {
-      setNotesError(
-        error instanceof Error ? error.message : "Unable to load saved notes.",
-      );
-    });
-  }, [page, token]);
+  if (page !== "Library" && page !== "Analytics") {
+    return;
+  }
 
+  fetchSavedNotes().catch((error) => {
+    setNotesError(
+      error instanceof Error
+        ? error.message
+        : "Unable to load saved notes.",
+    );
+  });
+}, [page, token]);
   /* Background AI job polling */
 
   useEffect(() => {
@@ -484,12 +522,12 @@ function App() {
             "Authentication failed. Please try again.",
         );
       }
-
       if (authMode === "register") {
-        setOtp("");
-        setOtpStep(true);
+        setEmailSentStep(true);
 
-        setAuthMessage(data.message || "Verification OTP sent to your email.");
+        setAuthMessage(
+          data.message || "Registration successful. Check your email.",
+        );
 
         setPassword("");
 
@@ -524,6 +562,28 @@ function App() {
 
   /* Forgot Password */
 
+  /* Clear email link and return to login */
+
+  function returnToLogin(message = "") {
+    setAuthLinkType("");
+    setEmailLinkToken("");
+    setEmailSentStep(false);
+    setResetEmailSent(false);
+
+    setNewPassword("");
+    setConfirmPassword("");
+    setPassword("");
+
+    setAuthMode("login");
+    setShowAuth(true);
+    setAuthError("");
+    setAuthMessage(message);
+
+    window.history.replaceState(null, "", "/");
+  }
+
+  /* Forgot Password */
+
   async function handleForgotPassword() {
     setAuthError("");
     setAuthMessage("");
@@ -538,28 +598,126 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/auth/forgot-password`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+        }),
       });
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok) {
         throw new Error(
-          data.error || data.message || "Unable to send reset OTP.",
+          data.error || data.message || "Unable to request password reset.",
         );
       }
 
-      setResetOTP("");
-      setNewPassword("");
-      setPasswordResetStep(true);
+      setResetEmailSent(true);
+
       setAuthMessage(
         data.message ||
-          "If your account is eligible, a password reset OTP has been sent.",
+          "If your account is eligible, a reset link will be sent.",
       );
     } catch (error) {
       setAuthError(
-        error instanceof Error ? error.message : "Unable to send OTP.",
+        error instanceof Error
+          ? error.message
+          : "Unable to request password reset.",
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  /* Resend Verification Link */
+
+  async function resendVerification() {
+    setAuthError("");
+    setAuthMessage("");
+
+    if (!email.trim()) {
+      setAuthError("Please enter your registered email address.");
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/auth/resend-verification`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim(),
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || "Unable to request verification link.",
+        );
+      }
+
+      setEmailSentStep(true);
+
+      setAuthMessage(
+        data.message ||
+          "If your account is eligible, a verification link will be sent.",
+      );
+    } catch (error) {
+      setAuthError(
+        error instanceof Error
+          ? error.message
+          : "Unable to request verification link.",
+      );
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  /* Verify Email */
+
+  async function verifyEmail() {
+    setAuthError("");
+    setAuthMessage("");
+
+    if (!/^[a-fA-F0-9]{64}$/.test(emailLinkToken)) {
+      setAuthError("Invalid verification link. Please request a new link.");
+      return;
+    }
+
+    setAuthLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/auth/verify-email`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          token: emailLinkToken,
+        }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || data.message || "Email verification failed.",
+        );
+      }
+
+      returnToLogin(
+        data.message || "Email verified successfully. You can now log in.",
+      );
+    } catch (error) {
+      setAuthError(
+        error instanceof Error ? error.message : "Email verification failed.",
       );
     } finally {
       setAuthLoading(false);
@@ -574,13 +732,21 @@ function App() {
     setAuthError("");
     setAuthMessage("");
 
-    if (!/^\d{6}$/.test(resetOTP)) {
-      setAuthError("Please enter a valid 6-digit OTP.");
+    if (!/^[a-fA-F0-9]{64}$/.test(emailLinkToken)) {
+      setAuthError("Invalid reset link. Please request a new link.");
       return;
     }
 
-    if (newPassword.length < 8) {
-      setAuthError("New password must contain at least 8 characters.");
+    if (
+      newPassword.trim().length < 8 ||
+      new TextEncoder().encode(newPassword.trim()).length > 72
+    ) {
+      setAuthError("Password must contain 8 to 72 bytes.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setAuthError("Passwords do not match.");
       return;
     }
 
@@ -589,10 +755,11 @@ function App() {
     try {
       const response = await fetch(`${API_URL}/auth/reset-password`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
-          email: email.trim(),
-          otp: resetOTP,
+          token: emailLinkToken,
           new_password: newPassword,
         }),
       });
@@ -603,113 +770,14 @@ function App() {
         throw new Error(data.error || data.message || "Password reset failed.");
       }
 
-      setPasswordResetStep(false);
-      setResetOTP("");
-      setNewPassword("");
-      setPassword("");
-      setAuthMode("login");
+      logout();
 
-      setAuthMessage(
+      returnToLogin(
         data.message || "Password reset successful. Please log in.",
       );
     } catch (error) {
       setAuthError(
         error instanceof Error ? error.message : "Password reset failed.",
-      );
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
-  /* Resend OTP */
-
-  async function resendOTP() {
-    setAuthError("");
-    setAuthMessage("");
-
-    if (!email.trim()) {
-      setAuthError("Please enter your registered email address first.");
-      return;
-    }
-
-    setAuthLoading(true);
-
-    try {
-      const response = await fetch(`${API_URL}/auth/send-otp`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Unable to send OTP.");
-      }
-
-      setOtp("");
-      setOtpStep(true);
-
-      setAuthMessage(data.message || "A new verification OTP has been sent.");
-    } catch (error) {
-      setAuthError(
-        error instanceof Error ? error.message : "Unable to send OTP.",
-      );
-    } finally {
-      setAuthLoading(false);
-    }
-  }
-
-  /* Verify OTP */
-
-  async function verifyOTP(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setAuthError("");
-    setAuthMessage("");
-
-    if (!/^\d{6}$/.test(otp)) {
-      setAuthError("Please enter the valid 6-digit OTP.");
-      return;
-    }
-
-    setAuthLoading(true);
-
-    try {
-      const response = await fetch(`${API_URL}/auth/verify-otp`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          otp,
-        }),
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          data.error || data.message || "OTP verification failed.",
-        );
-      }
-
-      setOtpStep(false);
-      setOtp("");
-      setAuthMode("login");
-      setPassword("");
-
-      setAuthMessage(
-        data.message || "Email verified successfully. You can now log in.",
-      );
-    } catch (error) {
-      setAuthError(
-        error instanceof Error ? error.message : "OTP verification failed.",
       );
     } finally {
       setAuthLoading(false);
@@ -1260,6 +1328,60 @@ function App() {
 
     setSavedNotes(notes);
   }
+async function deleteSavedNote(note: SavedNote) {
+  if (!token || deletingNoteId !== null) return;
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${note.title}"?\n\nThis action cannot be undone.`,
+  );
+
+  if (!confirmed) return;
+
+  setDeletingNoteId(note.id);
+  setNotesError("");
+
+  try {
+    const response = await fetch(
+      `${API_URL}/learning/notes/${note.id}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
+    );
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "Unable to delete document.",
+      );
+    }
+
+    if (localStorage.getItem("ai_classroom_token") !== token) {
+      return;
+    }
+
+    setSavedNotes((previous) =>
+      previous.filter((item) => item.id !== note.id),
+    );
+
+    setSelectedNoteId((current) =>
+      current === note.id ? null : current,
+    );
+  } catch (error) {
+    if (localStorage.getItem("ai_classroom_token") === token) {
+      setNotesError(
+        error instanceof Error
+          ? error.message
+          : "Unable to delete document.",
+      );
+    }
+  } finally {
+    setDeletingNoteId(null);
+  }
+}
 
   /* Save lesson note */
   async function saveNote() {
@@ -1404,10 +1526,8 @@ function App() {
         <button
           className="auth-back"
           onClick={() => {
+            returnToLogin();
             setShowAuth(false);
-            setOtpStep(false);
-            setAuthError("");
-            setAuthMessage("");
           }}
         >
           ← Back to classroom
@@ -1418,106 +1538,71 @@ function App() {
 
           <p className="brand-subtitle">Learn · Understand · Grow</p>
 
-          {otpStep ? (
+          {authLinkType === "verify" ? (
             <>
               <div className="auth-heading">
                 <span className="eyebrow">EMAIL VERIFICATION</span>
 
                 <h1>Verify Your Email</h1>
 
-                <p>Enter the 6-digit verification code sent to {email}.</p>
+                <p>
+                  Confirm your email address to activate your AI Classroom
+                  account.
+                </p>
               </div>
 
-              <form className="auth-form" onSubmit={verifyOTP}>
-                <label>
-                  6-digit OTP
-                  <input
-                    className="otp-input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={otp}
-                    onChange={(event) =>
-                      setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    placeholder="Enter 6-digit OTP"
-                    required
-                  />
-                </label>
-
-                {authError && (
-                  <div className="form-alert error">{authError}</div>
-                )}
-
-                {authMessage && (
-                  <div className="form-alert success">{authMessage}</div>
-                )}
-
-                <button
-                  className="primary-button auth-submit"
-                  disabled={authLoading}
-                >
-                  {authLoading ? "Verifying..." : "Verify Email →"}
-                </button>
-              </form>
+              {authError && <div className="form-alert error">{authError}</div>}
 
               <button
-                className="otp-resend-button"
-                onClick={resendOTP}
+                type="button"
+                className="primary-button auth-submit"
+                onClick={verifyEmail}
                 disabled={authLoading}
               >
-                Didn't receive the code? Resend OTP
+                {authLoading ? "Verifying..." : "Verify Email Address"}
               </button>
 
               <button
-                className="otp-back-button"
-                onClick={() => {
-                  setOtpStep(false);
-                  setOtp("");
-                  setAuthError("");
-                  setAuthMessage("");
-                  setAuthMode("login");
-                }}
+                type="button"
+                className="auth-back-button"
+                disabled={authLoading}
+                onClick={() => returnToLogin()}
               >
                 Back to Login
               </button>
             </>
-          ) : passwordResetStep ? (
+          ) : authLinkType === "reset" ? (
             <>
               <div className="auth-heading">
                 <span className="eyebrow">ACCOUNT RECOVERY</span>
+
                 <h1>Reset Password</h1>
-                <p>Enter the OTP sent to {email} and choose a new password.</p>
+
+                <p>Create a new password for your account.</p>
               </div>
 
               <form className="auth-form" onSubmit={handleResetPassword}>
                 <label>
-                  6-digit OTP
+                  New password
                   <input
-                    className="otp-input"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    maxLength={6}
-                    value={resetOTP}
-                    onChange={(event) =>
-                      setResetOTP(
-                        event.target.value.replace(/\\D/g, "").slice(0, 6),
-                      )
-                    }
-                    placeholder="Enter 6-digit OTP"
+                    type="password"
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(event) => setNewPassword(event.target.value)}
+                    placeholder="Enter new password"
+                    minLength={8}
                     required
                   />
                 </label>
 
                 <label>
-                  New password
+                  Confirm password
                   <input
                     type="password"
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                    placeholder="Enter new password"
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(event) => setConfirmPassword(event.target.value)}
+                    placeholder="Confirm new password"
                     minLength={8}
                     required
                   />
@@ -1527,31 +1612,105 @@ function App() {
                   <div className="form-alert error">{authError}</div>
                 )}
 
-                {authMessage && (
-                  <div className="form-alert success">{authMessage}</div>
-                )}
-
                 <button
                   className="primary-button auth-submit"
                   disabled={authLoading}
                 >
-                  {authLoading ? "Resetting..." : "Reset Password →"}
+                  {authLoading ? "Resetting..." : "Reset Password"}
                 </button>
               </form>
 
               <button
-                className="otp-back-button"
                 type="button"
-                onClick={() => {
-                  setPasswordResetStep(false);
-                  setResetOTP("");
-                  setNewPassword("");
-                  setAuthError("");
-                  setAuthMessage("");
-                  setAuthMode("login");
-                }}
+                className="auth-back-button"
+                disabled={authLoading}
+                onClick={() => returnToLogin()}
               >
                 Back to Login
+              </button>
+            </>
+          ) : emailSentStep ? (
+            <>
+              <div className="auth-heading">
+                <span className="eyebrow">EMAIL VERIFICATION</span>
+
+                <h1>Check Your Email</h1>
+
+                <p>
+                  Open your inbox at <strong>{email}</strong> and check for a
+                  verification link.
+                </p>
+
+                <p>
+                  The link expires after 30 minutes. Check your spam folder as
+                  well.
+                </p>
+              </div>
+
+              {authError && <div className="form-alert error">{authError}</div>}
+
+              {authMessage && (
+                <div className="form-alert success">{authMessage}</div>
+              )}
+
+              <button
+                type="button"
+                className="primary-button auth-submit"
+                disabled={authLoading}
+                onClick={() => returnToLogin()}
+              >
+                Go to Login
+              </button>
+
+              <button
+                type="button"
+                className="auth-resend-button"
+                onClick={resendVerification}
+                disabled={authLoading}
+              >
+                {authLoading ? "Requesting..." : "Resend Verification Link"}
+              </button>
+            </>
+          ) : resetEmailSent ? (
+            <>
+              <div className="auth-heading">
+                <span className="eyebrow">ACCOUNT RECOVERY</span>
+
+                <h1>Check Your Inbox</h1>
+
+                <p>
+                  If your account is eligible, a password reset link will be
+                  sent to <strong>{email}</strong>.
+                </p>
+
+                <p>
+                  Open the link to create a new password. The link expires after
+                  15 minutes.
+                </p>
+              </div>
+
+              {authError && <div className="form-alert error">{authError}</div>}
+
+              {authMessage && (
+                <div className="form-alert success">{authMessage}</div>
+              )}
+
+              <button
+                type="button"
+                className="primary-button auth-submit"
+                disabled={authLoading}
+                onClick={() => returnToLogin()}
+              >
+                Back to Login
+              </button>
+
+              <button
+                type="button"
+                className="auth-resend-button"
+                onClick={handleForgotPassword}
+                disabled={authLoading}
+              >
+                Resend Password Reset Link
               </button>
             </>
           ) : (
@@ -1670,11 +1829,11 @@ function App() {
 
               {authMode === "login" && (
                 <button
-                  className="otp-resend-button"
-                  onClick={resendOTP}
+                  className="auth-resend-button"
+                  onClick={resendVerification}
                   disabled={authLoading}
                 >
-                  Resend verification OTP
+                  Resend verification Link
                 </button>
               )}
 
@@ -1745,13 +1904,19 @@ function App() {
             </button>
 
             {user ? (
-              <button
-                className="user-avatar"
-                title={`${user.name} — log out`}
-                onClick={logout}
-              >
-                {user.name?.charAt(0).toUpperCase() || "U"}
-              </button>
+              <div className="user-account">
+                <div className="user-avatar" title={user.name}>
+                  {user.name?.charAt(0).toUpperCase() || "U"}
+                </div>
+
+                <button
+                  type="button"
+                  className="logout-button"
+                  onClick={logout}
+                >
+                  Logout
+                </button>
+              </div>
             ) : (
               <div className="top-auth-actions">
                 <button
@@ -2560,68 +2725,218 @@ function App() {
                   </div>
 
                   <hr />
+<section className="documents-section">
+  <div className="documents-heading">
+    <div>
+      <h2>My Documents</h2>
+      <p>{savedNotes.length} saved documents</p>
+    </div>
+  </div>
 
-                  <h3>Saved Notes</h3>
-                  {savedNotes.length ? (
-                    savedNotes.map((item) => (
-                      <div className="saved-note-item" key={item.id}>
-                        <h4>{item.title}</h4>
-                        <div className="saved-note-content">
-                          <ReactMarkdown
-                            remarkPlugins={[remarkMath]}
-                            rehypePlugins={[rehypeKatex]}
-                          >
-                            {item.content}
-                          </ReactMarkdown>
-                        </div>
-                        <div className="notes-download-actions">
-                          <button
-                            className="secondary-button"
-                            onClick={() =>
-                              downloadNoteAsText(item.title, item.content)
-                            }
-                          >
-                            Download TXT
-                          </button>
-                          <button
-                            className="secondary-button"
-                            onClick={() =>
-                              downloadNoteAsPDF(item.title, item.content)
-                            }
-                          >
-                            Save as PDF
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <p>No saved notes yet.</p>
-                  )}
+  {notesError && (
+    <p className="inline-error" role="alert">
+      {notesError}
+    </p>
+  )}
+
+  {selectedNote ? (
+    <section className="document-reader">
+      <div className="document-reader-header">
+        <button
+          className="secondary-button"
+          onClick={() => setSelectedNoteId(null)}
+        >
+          ← Back to Documents
+        </button>
+
+        <div className="document-actions">
+          <button
+            className="secondary-button"
+            onClick={() =>
+              downloadNoteAsText(
+                selectedNote.title,
+                selectedNote.content
+              )
+            }
+          >
+            Download TXT
+          </button>
+
+          <button
+            className="secondary-button"
+            onClick={() =>
+              downloadNoteAsPDF(
+                selectedNote.title,
+                selectedNote.content
+              )
+            }
+          >
+            Save as PDF
+          </button>
+
+          <button
+            className="document-delete"
+            disabled={deletingNoteId !== null}
+            onClick={() => void deleteSavedNote(selectedNote)}
+          >
+            {deletingNoteId === selectedNote.id
+              ? "Deleting..."
+              : "Delete"}
+          </button>
+        </div>
+      </div>
+
+      <article className="document-paper">
+        <h1>{selectedNote.title}</h1>
+
+        <p className="document-date">
+          Saved on{" "}
+          {new Date(selectedNote.created_at).toLocaleDateString()}
+        </p>
+
+        <hr />
+
+        <ReactMarkdown
+          remarkPlugins={[remarkMath]}
+          rehypePlugins={[rehypeKatex]}
+        >
+          {selectedNote.content}
+        </ReactMarkdown>
+      </article>
+    </section>
+  ) : (
+    <>
+      <input
+        type="search"
+        className="document-search"
+        placeholder="Search your documents..."
+        value={noteSearch}
+        onChange={(e) => setNoteSearch(e.target.value)}
+      />
+
+      {filteredNotes.length ? (
+        <div className="documents-grid">
+          {filteredNotes.map((item) => (
+            <div className="document-card" key={item.id}>
+              <button
+                className="document-thumbnail"
+                onClick={() => setSelectedNoteId(item.id)}
+              >
+                <span>📄</span>
+                <small>LEARNING DOCUMENT</small>
+              </button>
+
+              <div className="document-info">
+                <h4>{item.title}</h4>
+
+                <p>
+                  {new Date(item.created_at).toLocaleDateString()}
+                </p>
+              </div>
+
+              <div className="document-actions">
+                <button
+                  className="secondary-button"
+                  onClick={() => setSelectedNoteId(item.id)}
+                >
+                  Open
+                </button>
+
+                <button
+                  className="secondary-button"
+                  onClick={() =>
+                    downloadNoteAsPDF(item.title, item.content)
+                  }
+                >
+                  PDF
+                </button>
+
+                <button
+                  className="document-delete"
+                  disabled={deletingNoteId !== null}
+                  onClick={() => void deleteSavedNote(item)}
+                >
+                  {deletingNoteId === item.id
+                    ? "Deleting..."
+                    : "Delete"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="documents-empty">
+          <span>📂</span>
+          <h3>
+            {savedNotes.length
+              ? "No matching documents"
+              : "No saved documents"}
+          </h3>
+          <p>Your saved learning notes will appear here.</p>
+        </div>
+      )}
+    </>
+  )}
+</section>
                 </div>
               )}
               {page === "Analytics" && (
-                <div className="stats-grid">
-                  <div className="stat-card">
-                    <span>Lessons opened</span>
-                    <strong>{history.length}</strong>
-                  </div>
+  <div className="stats-grid">
 
-                  <div className="stat-card">
-                    <span>Saved notes</span>
-                    <strong>{savedNotes.length}</strong>
-                  </div>
+    <button
+      type="button"
+      className="stat-card clickable-stat"
+      onClick={() => setPage("My Learning")}
+    >
+      <span>Lessons opened</span>
 
-                  <div className="stat-card">
-                    <span>Learning language</span>
-                    <strong>{language}</strong>
-                  </div>
+      <strong>{history.length}</strong>
 
-                  <div className="stat-card">
-                    <span>Chat messages</span>
-                    <strong>{messages.length}</strong>
-                  </div>
-                </div>
-              )}
+      <small>View learning history →</small>
+    </button>
+
+    <button
+      type="button"
+      className="stat-card clickable-stat"
+      onClick={() => setPage("Library")}
+    >
+      <span>Saved notes</span>
+
+      <strong>{savedNotes.length}</strong>
+
+      <small>View saved documents →</small>
+    </button>
+
+    <button
+      type="button"
+      className="stat-card clickable-stat"
+      onClick={() => setPage("Settings")}
+    >
+      <span>Learning language</span>
+
+      <strong>{language}</strong>
+
+      <small>Manage language →</small>
+    </button>
+
+    <button
+      type="button"
+      className="stat-card clickable-stat"
+      onClick={() => {
+        setViewMode("chat");
+        setPage("Home");
+      }}
+    >
+      <span>Chat messages</span>
+
+      <strong>{messages.length}</strong>
+
+      <small>Open AI Tutor →</small>
+    </button>
+
+  </div>
+
+)}
 
               {page === "Settings" && (
                 <div className="content-card settings-card">

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"ai-classroom/backend/models"
 	"ai-classroom/backend/repositories"
@@ -13,59 +14,94 @@ import (
 )
 
 type AuthHandler struct {
-	UserService *services.UserService
-	JWTService  *services.JWTService
-	OTPService  *services.OTPService
+	UserService      *services.UserService
+	JWTService       *services.JWTService
+	AuthTokenService *services.AuthTokenService
 }
 
 func NewAuthHandler(
 	userService *services.UserService,
 	jwtService *services.JWTService,
-	otpService *services.OTPService,
+	authTokenService *services.AuthTokenService,
 ) *AuthHandler {
+
 	return &AuthHandler{
-		UserService: userService,
-		JWTService:  jwtService,
-		OTPService:  otpService,
+		UserService:      userService,
+		JWTService:       jwtService,
+		AuthTokenService: authTokenService,
 	}
 }
 
 func (h *AuthHandler) Register(c *gin.Context) {
+
 	var req models.RegisterRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid request body"})
-		return
-	}
-
-	user, err := h.UserService.Register(c.Request.Context(), req)
-	if err != nil {
-		switch {
-		case errors.Is(err, services.ErrInvalidUserData):
-			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
-		case errors.Is(err, services.ErrEmailAlreadyExists):
-			c.JSON(http.StatusConflict, gin.H{"error": "email already registered"})
-		default:
-			log.Printf("registration error: %v", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to register user"})
-		}
-		return
-	}
-
-	if err := h.OTPService.SendOTP(
-		c.Request.Context(),
-		user.ID,
-		user.Email,
-	); err != nil {
-		log.Printf("OTP delivery error: %v", err)
-		c.JSON(http.StatusBadGateway, gin.H{
-			"message": "Account created, but verification email could not be sent. Please request another OTP.",
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "valid name, email and password are required",
 		})
 		return
 	}
 
+	req.Name = strings.TrimSpace(req.Name)
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	req.Password = strings.TrimSpace(req.Password)
+
+	if req.Name == "" ||
+		len(req.Password) < 8 ||
+		len(req.Password) > 72 {
+
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid registration data",
+		})
+		return
+	}
+
+	user, err := h.UserService.Register(
+		c.Request.Context(),
+		req,
+	)
+
+	if err != nil {
+
+		switch {
+
+		case errors.Is(err, services.ErrInvalidUserData):
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "invalid user data",
+			})
+
+		case errors.Is(err, services.ErrEmailAlreadyExists):
+			c.JSON(http.StatusConflict, gin.H{
+				"error": "email already registered",
+			})
+
+		default:
+			log.Printf("registration failed: %v", err)
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "failed to register user",
+			})
+		}
+
+		return
+	}
+
+	message := "Registration successful. Check your email for the verification link."
+
+	err = h.AuthTokenService.SendVerificationLink(
+		c.Request.Context(),
+		user.ID,
+		user.Email,
+	)
+
+	if err != nil {
+		log.Println("verification link delivery failed")
+
+		message = "Account created, but email delivery failed. Please request another verification link."
+	}
+
 	c.JSON(http.StatusCreated, models.RegisterResponse{
-		Message: "Registration successful. Verification OTP sent to your email.",
+		Message: message,
 		User: models.UserResponse{
 			ID:         user.ID,
 			Name:       user.Name,
@@ -76,15 +112,30 @@ func (h *AuthHandler) Register(c *gin.Context) {
 	})
 }
 
-type SendOTPRequest struct {
-	Email string `json:"email" binding:"required,email"`
+type EmailRequest struct {
+	Email string `json:"email" binding:"required,email,max=255"`
 }
 
-func (h *AuthHandler) SendOTP(c *gin.Context) {
-	var req SendOTPRequest
+type VerifyEmailRequest struct {
+	Token string `json:"token" binding:"required,len=64"`
+}
+
+type ResetPasswordRequest struct {
+	Token string `json:"token" binding:"required,len=64"`
+
+	NewPassword string `json:"new_password" binding:"required,min=8,max=72"`
+}
+
+func (h *AuthHandler) ResendVerification(
+	c *gin.Context,
+) {
+
+	var req EmailRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "valid email is required"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "valid email is required",
+		})
 		return
 	}
 
@@ -93,88 +144,68 @@ func (h *AuthHandler) SendOTP(c *gin.Context) {
 		req.Email,
 	)
 	if err != nil {
-		if errors.Is(err, repositories.ErrUserNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
-			return
+		log.Printf("user lookup failed: %v", err)
+	} else {
+		log.Printf("user found: ID=%d, verified=%t",
+			user.ID,
+			user.IsVerified,
+		)
+	}
+
+	if err == nil && !user.IsVerified {
+
+		err = h.AuthTokenService.SendVerificationLink(
+			c.Request.Context(),
+			user.ID,
+			user.Email,
+		)
+
+		if err != nil {
+			log.Printf("verification resend failed: %v", err)
+		} else {
+			log.Println("verification email sent successfully")
 		}
 
-		log.Printf("user lookup error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to process request"})
-		return
-	}
-
-	if user.IsVerified {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email is already verified"})
-		return
-	}
-
-	if err := h.OTPService.SendOTP(
-		c.Request.Context(),
-		user.ID,
-		user.Email,
-	); err != nil {
-		log.Printf("OTP resend error: %v", err)
-		c.JSON(http.StatusBadGateway, gin.H{"error": "failed to send verification email"})
-		return
+	} else if err != nil &&
+		!errors.Is(err, repositories.ErrUserNotFound) {
+		log.Println("verification user lookup failed")
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": "Verification OTP sent successfully",
+		"message": "If an eligible account exists, a verification link will be sent.",
 	})
 }
 
-type VerifyOTPRequest struct {
-	Email string `json:"email" binding:"required,email"`
-	OTP   string `json:"otp" binding:"required,len=6"`
-}
+func (h *AuthHandler) VerifyEmail(c *gin.Context) {
 
-func (h *AuthHandler) VerifyOTP(c *gin.Context) {
-	var req VerifyOTPRequest
+	var req VerifyEmailRequest
 
 	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "valid email and six-digit OTP are required"})
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "valid verification token is required",
+		})
 		return
 	}
 
-	user, err := h.UserService.GetUserByEmail(
+	err := h.AuthTokenService.VerifyEmail(
 		c.Request.Context(),
-		req.Email,
+		req.Token,
 	)
+
 	if err != nil {
-		if errors.Is(err, repositories.ErrUserNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "user not found"})
+
+		if errors.Is(err, repositories.ErrInvalidAuthToken) {
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "invalid, expired or already used verification link",
+			})
 			return
 		}
 
-		log.Printf("user lookup error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to process request"})
-		return
-	}
+		log.Println("email verification failed")
 
-	if user.IsVerified {
-		c.JSON(http.StatusOK, gin.H{"message": "email is already verified"})
-		return
-	}
-
-	err = h.OTPService.VerifyOTP(
-		c.Request.Context(),
-		user.ID,
-		req.OTP,
-	)
-	if err != nil {
-		switch {
-		case errors.Is(err, services.ErrOTPExpired):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP has expired. Request a new OTP."})
-		case errors.Is(err, services.ErrOTPMaxAttempts):
-			c.JSON(http.StatusTooManyRequests, gin.H{"error": "maximum OTP attempts exceeded. Request a new OTP."})
-		case errors.Is(err, services.ErrInvalidOTP):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "incorrect OTP"})
-		case errors.Is(err, repositories.ErrOTPNotFound):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP not found. Request a new OTP."})
-		default:
-			log.Printf("OTP verification error: %v", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "verification failed"})
-		}
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "email verification failed",
+		})
 		return
 	}
 
@@ -183,102 +214,83 @@ func (h *AuthHandler) VerifyOTP(c *gin.Context) {
 	})
 }
 
-type ForgotPasswordRequest struct {
-	Email string `json:"email" binding:"required,email"`
-}
-
 func (h *AuthHandler) ForgotPassword(c *gin.Context) {
-	var req ForgotPasswordRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "valid email is required"})
-		return
-	}
 
-	user, err := h.UserService.GetUserByEmail(c.Request.Context(), req.Email)
-	if err != nil {
-		if errors.Is(err, repositories.ErrUserNotFound) {
-			c.JSON(http.StatusOK, gin.H{
-				"message": "If the account exists, a password reset OTP will be sent.",
-			})
-			return
-		}
+	var req EmailRequest
 
-		log.Printf("password reset user lookup error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to process request"})
-		return
-	}
-
-	if user.IsVerified {
-		if err := h.OTPService.SendOTP(
-			c.Request.Context(),
-			user.ID,
-			user.Email,
-		); err != nil {
-			log.Printf("password reset OTP delivery error: %v", err)
-			c.JSON(http.StatusBadGateway, gin.H{"error": "failed to send reset OTP"})
-			return
-		}
-	}
-
-	c.JSON(http.StatusOK, gin.H{
-		"message": "If the account exists, a password reset OTP will be sent.",
-	})
-}
-
-type ResetPasswordRequest struct {
-	Email       string `json:"email" binding:"required,email"`
-	OTP         string `json:"otp" binding:"required,len=6"`
-	NewPassword string `json:"new_password" binding:"required,min=8"`
-}
-
-func (h *AuthHandler) ResetPassword(c *gin.Context) {
-	var req ResetPasswordRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{
-			"error": "valid email, six-digit OTP, and password of at least 8 characters are required",
+			"error": "valid email is required",
 		})
 		return
 	}
 
-	user, err := h.UserService.GetUserByEmail(c.Request.Context(), req.Email)
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid reset request"})
-		return
-	}
-
-	if !user.IsVerified {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "email must be verified"})
-		return
-	}
-
-	if err := h.OTPService.VerifyOTP(
+	user, err := h.UserService.GetUserByEmail(
 		c.Request.Context(),
-		user.ID,
-		req.OTP,
-	); err != nil {
-		switch {
-		case errors.Is(err, services.ErrOTPExpired):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP expired. Request a new one."})
-		case errors.Is(err, services.ErrOTPMaxAttempts):
-			c.JSON(http.StatusTooManyRequests, gin.H{"error": "maximum OTP attempts exceeded. Request a new one."})
-		case errors.Is(err, services.ErrInvalidOTP):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "incorrect OTP"})
-		case errors.Is(err, repositories.ErrOTPNotFound):
-			c.JSON(http.StatusBadRequest, gin.H{"error": "OTP not found. Request a new one."})
-		default:
-			log.Printf("password reset OTP verification error: %v", err)
-			c.JSON(http.StatusInternalServerError, gin.H{"error": "password reset verification failed"})
+		req.Email,
+	)
+
+	if err == nil && user.IsVerified {
+
+		err = h.AuthTokenService.SendPasswordResetLink(
+			c.Request.Context(),
+			user.ID,
+			user.Email,
+		)
+
+		if err != nil {
+			log.Println("password reset link delivery not completed")
 		}
+
+	} else if err != nil &&
+		!errors.Is(err, repositories.ErrUserNotFound) {
+		log.Println("password reset user lookup failed")
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "If an eligible account exists, a password reset link will be sent.",
+	})
+}
+
+func (h *AuthHandler) ResetPassword(c *gin.Context) {
+
+	var req ResetPasswordRequest
+
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "valid token and password are required",
+		})
 		return
 	}
 
-	if err := h.UserService.UpdatePassword(
+	err := h.AuthTokenService.ResetPassword(
 		c.Request.Context(),
-		user.ID,
+		req.Token,
 		req.NewPassword,
-	); err != nil {
-		log.Printf("password update error: %v", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to update password"})
+	)
+
+	if err != nil {
+
+		switch {
+
+		case errors.Is(err, repositories.ErrInvalidAuthToken):
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "invalid, expired or already used reset link",
+			})
+
+		case errors.Is(err, services.ErrInvalidUserData):
+			c.JSON(http.StatusBadRequest, gin.H{
+				"error": "password must contain 8 to 72 bytes",
+			})
+
+		default:
+			log.Println("password reset failed")
+
+			c.JSON(http.StatusInternalServerError, gin.H{
+				"error": "password reset failed",
+			})
+		}
+
 		return
 	}
 
@@ -309,7 +321,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.JWTService.GenerateToken(user.ID, user.Role)
+	token, err := h.JWTService.GenerateToken(user.ID, user.Role, user.SessionVersion)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 		return

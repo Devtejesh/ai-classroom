@@ -271,3 +271,52 @@ func (h *LearningHandler) GetNotes(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"notes": notes})
 }
+
+// DeleteNote removes a saved note owned by the logged-in user.
+func (h *LearningHandler) DeleteNote(c *gin.Context) {
+	userID, ok := getLearningUserID(c)
+
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{
+			"error": "unauthorized",
+		})
+		return
+	}
+
+	noteID, err := strconv.ParseInt(
+		c.Param("id"),
+		10,
+		64,
+	)
+
+	if err != nil || noteID <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": "invalid note ID",
+		})
+		return
+	}
+
+	err = h.LearningService.DeleteNote(
+		c.Request.Context(),
+		userID,
+		noteID,
+	)
+
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{
+				"error": "note not found",
+			})
+			return
+		}
+
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": "failed to delete note",
+		})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": "note deleted successfully",
+	})
+}

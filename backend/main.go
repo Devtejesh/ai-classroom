@@ -1,19 +1,48 @@
 package main
 
 import (
+	"context"
 	"log"
+	"log/slog"
+	"time"
 
 	"ai-classroom/backend/config"
 	"ai-classroom/backend/database"
 	"ai-classroom/backend/middleware"
+	"ai-classroom/backend/monitoring"
 	"ai-classroom/backend/repositories"
 	"ai-classroom/backend/routes"
 	"ai-classroom/backend/services"
+
+	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 
 	"github.com/gin-gonic/gin"
 )
 
 func main() {
+
+	logFile, err := monitoring.SetupLogger()
+	if err != nil {
+		log.Fatalf("Logger setup failed: %v", err)
+	}
+
+	defer logFile.Close()
+
+	slog.Info("AI Classroom backend starting")
+
+	tracerProvider, err := monitoring.SetupTracing(context.Background())
+	if err != nil {
+		log.Fatalf("Failed to setup tracing: %v", err)
+	}
+
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+
+		if err := tracerProvider.Shutdown(ctx); err != nil {
+			slog.Error("Tracing shutdown failed", "error", err)
+		}
+	}()
 	cfg, err := config.LoadConfig()
 	if err != nil {
 		log.Fatalf("Configuration error: %v", err)
@@ -36,20 +65,26 @@ func main() {
 	jwtService := services.NewJWTService(cfg.JWTSecret)
 
 	userRepository := repositories.NewUserRepository(db)
-
 	emailService := services.NewEmailService(
-		cfg.ResendAPIKey,
+		cfg.SMTPHost,
+		cfg.SMTPPort,
+		cfg.SMTPUser,
+		cfg.SMTPPassword,
 		cfg.EmailFrom,
 	)
-
-	otpService := services.NewOTPService(
+	authTokenService := services.NewAuthTokenService(
 		userRepository,
 		emailService,
-		cfg.OTPHMACSecret,
+		cfg.FrontendURL,
 	)
 
 	router := gin.Default()
+
+	router.Use(otelgin.Middleware("ai-classroom-backend"))
+
 	router.Use(middleware.MetricsMiddleware())
+	router.Use(middleware.LoggingMiddleware())
+
 	router.SetTrustedProxies(nil)
 	router.Use(func(c *gin.Context) {
 		origin := c.Request.Header.Get("Origin")
@@ -86,7 +121,7 @@ func main() {
 		router,
 		db,
 		jwtService,
-		otpService,
+		authTokenService,
 	)
 
 	log.Printf("Server starting on port %s", cfg.ServerPort)

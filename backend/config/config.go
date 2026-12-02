@@ -19,9 +19,12 @@ type Config struct {
 
 	JWTSecret string
 
-	OTPHMACSecret string
-	ResendAPIKey  string
-	EmailFrom     string
+	SMTPHost     string
+	SMTPPort     string
+	SMTPUser     string
+	SMTPPassword string
+	EmailFrom    string
+	FrontendURL  string
 }
 
 func LoadConfig() (*Config, error) {
@@ -41,9 +44,15 @@ func LoadConfig() (*Config, error) {
 
 		JWTSecret: os.Getenv("JWT_SECRET"),
 
-		OTPHMACSecret: os.Getenv("OTP_HMAC_SECRET"),
-		ResendAPIKey:  os.Getenv("RESEND_API_KEY"),
-		EmailFrom:     os.Getenv("EMAIL_FROM"),
+		SMTPHost:     getEnv("SMTP_HOST", "smtp.gmail.com"),
+		SMTPPort:     getEnv("SMTP_PORT", "587"),
+		SMTPUser:     os.Getenv("SMTP_USER"),
+		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
+		EmailFrom:    os.Getenv("EMAIL_FROM"),
+		FrontendURL: getEnv(
+			"FRONTEND_URL",
+			"http://localhost:5174",
+		),
 	}
 
 	if cfg.DBHost == "" ||
@@ -58,10 +67,12 @@ func LoadConfig() (*Config, error) {
 		return nil, fmt.Errorf("JWT_SECRET environment variable is missing")
 	}
 
-	if cfg.OTPHMACSecret == "" ||
-		cfg.ResendAPIKey == "" ||
+	if cfg.SMTPUser == "" ||
+		cfg.SMTPPassword == "" ||
 		cfg.EmailFrom == "" {
-		return nil, fmt.Errorf("required OTP environment variables are missing")
+		return nil, fmt.Errorf(
+			"required SMTP environment variables are missing",
+		)
 	}
 
 	return cfg, nil

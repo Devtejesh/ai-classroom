@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -10,7 +12,7 @@ import (
 )
 
 func AuthMiddleware(
-	jwtService *services.JWTService,
+	jwtService *services.JWTService, db *sql.DB,
 ) gin.HandlerFunc {
 
 	return func(c *gin.Context) {
@@ -47,6 +49,39 @@ func AuthMiddleware(
 			return
 		}
 
+		var currentVersion int64
+
+		err = db.QueryRowContext(
+			c.Request.Context(),
+			`SELECT session_version
+     FROM users
+     WHERE id = $1 AND is_verified = TRUE`,
+			claims.UserID,
+		).Scan(&currentVersion)
+
+		if errors.Is(err, sql.ErrNoRows) {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "invalid user session",
+			})
+			c.Abort()
+			return
+		}
+
+		if err != nil {
+			c.JSON(http.StatusServiceUnavailable, gin.H{
+				"error": "session validation unavailable",
+			})
+			c.Abort()
+			return
+		}
+
+		if currentVersion != claims.SessionVersion {
+			c.JSON(http.StatusUnauthorized, gin.H{
+				"error": "session expired. Please log in again.",
+			})
+			c.Abort()
+			return
+		}
 		c.Set("user_id", claims.UserID)
 		c.Set("role", claims.Role)
 
