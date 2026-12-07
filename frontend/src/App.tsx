@@ -11,10 +11,13 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 
-const API_URL = "http://localhost:8081/api";
-const AI_ENGINE_URL = "http://localhost:8000/api";
+const API_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:8081/api";
 
-type User = {
+const AI_ENGINE_URL =
+  import.meta.env.VITE_AI_ENGINE_URL || "http://localhost:8000/api";
+
+  type User = {
   id?: number;
   name: string;
   email: string;
