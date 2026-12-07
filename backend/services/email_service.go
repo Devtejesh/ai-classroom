@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"os"
 	"strings"
 	"time"
 )
@@ -37,6 +38,10 @@ func (s *EmailService) SendEmail(
 	ctx context.Context,
 	to, subject, content string,
 ) error {
+
+	if os.Getenv("BREVO_API_KEY") != "" {
+		return sendBrevoEmail(ctx, to, subject, content)
+	}
 
 	if strings.ContainsAny(subject, "\r\n") {
 		return fmt.Errorf("invalid email subject")
