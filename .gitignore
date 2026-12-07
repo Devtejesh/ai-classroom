@@ -27,3 +27,26 @@ venv/
 
 ai-engine/test_speech.wav
 frontend/src/App.tsx.backup
+/backend/.env.cloud
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+
+# Local backups
+*.bak
+*.backup
+backend/auth_review.txt
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Frontend
+node_modules/
+dist/

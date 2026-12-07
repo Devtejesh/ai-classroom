@@ -31,8 +31,8 @@ func ConnectDB(cfg *config.Config) (*sql.DB, error) {
 		return nil, fmt.Errorf("failed to connect to PostgreSQL: %w", err)
 	}
 
-	db.SetMaxOpenConns(25)
-	db.SetMaxIdleConns(10)
+	db.SetMaxOpenConns(5)
+	db.SetMaxIdleConns(2)
 
 	return db, nil
 }

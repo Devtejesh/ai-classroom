@@ -41,6 +41,21 @@ func SetupRoutes(
 
 	api := router.Group("/api")
 
+	// Voice sessions share the existing authenticated user identity.
+	avatarHandler := handlers.NewAvatarHandler(db)
+	avatar := api.Group("/avatar", middleware.AuthMiddleware(jwtService, db))
+	avatar.POST("/sessions", avatarHandler.Create)
+	avatar.GET("/sessions", avatarHandler.List)
+	avatar.GET("/sessions/:id", avatarHandler.Get)
+	avatar.PATCH("/sessions/:id/context", avatarHandler.UpdateTimestamp)
+	avatar.DELETE("/sessions/:id", avatarHandler.End)
+
+	internalAvatar := api.Group("/internal/avatar", avatarHandler.InternalAuth)
+	internalAvatar.POST("/sessions/:id/claim", avatarHandler.Claim)
+	internalAvatar.GET("/sessions/:id", avatarHandler.WorkerStatus)
+	internalAvatar.POST("/sessions/:id/report", avatarHandler.SaveReport)
+	internalAvatar.POST("/sessions/:id/end", avatarHandler.WorkerEnd)
+
 	{
 		api.GET("/health", healthHandler.Check)
 

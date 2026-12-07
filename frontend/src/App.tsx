@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./App.css";
+import "./components/avatar/avatar.css";
+import { AvatarTutor } from "./components/avatar/AvatarTutor";
+import { InterviewWorkspace } from "./components/avatar/InterviewWorkspace";
+import { LessonVideo } from "./components/avatar/LessonVideo";
+import type { LessonControls } from "./components/avatar/LessonVideo";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
@@ -19,7 +24,7 @@ type User = {
 
 type AuthMode = "login" | "register";
 
-type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings";
+type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -269,6 +274,8 @@ function App() {
   const [language, setLanguage] = useState("English");
 
   const [viewMode, setViewMode] = useState<ViewMode>("both");
+  const [tutorMode, setTutorMode] = useState<"text" | "avatar">("text");
+  const lessonControls = useRef<LessonControls | null>(null);
 
   /* Chat states */
 
@@ -331,6 +338,9 @@ const filteredNotes = savedNotes.filter((note) =>
   const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [audioUrl, setAudioUrl] = useState("");
+  const textTutorAudio = useRef<HTMLAudioElement | null>(null);
+  const textVoiceAllowed = useRef(true);
+  const textVoiceEpoch = useRef(0);
 
   const [isListening, setIsListening] = useState(false);
 
@@ -479,6 +489,21 @@ const filteredNotes = savedNotes.filter((note) =>
       }
     };
   }, [audioUrl]);
+
+  // The text tutor must not keep speaking into the live avatar microphone.
+  useEffect(() => {
+    const allowed = !showAuth && page === "Home" && tutorMode === "text" && viewMode !== "video";
+    textVoiceAllowed.current = allowed;
+    if (!allowed) {
+      textVoiceEpoch.current += 1;
+      recognitionRef.current?.stop();
+      textTutorAudio.current?.pause();
+    }
+    return () => {
+      textVoiceEpoch.current += 1;
+      textTutorAudio.current?.pause();
+    };
+  }, [showAuth, page, tutorMode, viewMode]);
 
   /* Authentication */
 
@@ -792,6 +817,7 @@ const filteredNotes = savedNotes.filter((note) =>
 
     setToken("");
     setUser(null);
+    setTutorMode("text");
     setSavedNotes([]);
     setShowAuth(true);
     setAuthMode("register");
@@ -890,10 +916,11 @@ const filteredNotes = savedNotes.filter((note) =>
   async function testTutorVoice(text: string) {
     setVoiceError("");
 
-    if (voiceLoading || !text.trim()) {
+    if (!textVoiceAllowed.current || voiceLoading || !text.trim()) {
       return;
     }
 
+    const generation = textVoiceEpoch.current;
     setVoiceLoading(true);
 
     try {
@@ -922,6 +949,7 @@ const filteredNotes = savedNotes.filter((note) =>
         throw new Error("AI Engine returned an empty audio file.");
       }
 
+      if (!textVoiceAllowed.current || generation !== textVoiceEpoch.current) return;
       const newAudioUrl = URL.createObjectURL(blob);
 
       setAudioUrl((oldUrl) => {
@@ -932,8 +960,9 @@ const filteredNotes = savedNotes.filter((note) =>
         return newAudioUrl;
       });
 
+      textTutorAudio.current?.pause();
       const audio = new Audio(newAudioUrl);
-
+      textTutorAudio.current = audio;
       await audio.play();
     } catch (error) {
       setVoiceError(
@@ -1514,6 +1543,7 @@ async function deleteSavedNote(note: SavedNote) {
   }[] = [
     { label: "Home", icon: "⌂" },
     { label: "My Learning", icon: "▷" },
+    { label: "Mock Interview", icon: "◎" },
     { label: "Library", icon: "▤" },
     { label: "Analytics", icon: "▥" },
   ];
@@ -1964,6 +1994,13 @@ async function deleteSavedNote(note: SavedNote) {
                   </select>
                 </label>
 
+                {viewMode !== "video" && (
+                  <div className="view-mode-switch ac-tutor-switch" aria-label="Tutor mode">
+                    <button type="button" className={tutorMode === "text" ? "active" : ""} aria-pressed={tutorMode === "text"} onClick={() => setTutorMode("text")}>Text Tutor</button>
+                    <button type="button" className={tutorMode === "avatar" ? "active" : ""} aria-pressed={tutorMode === "avatar"} onClick={() => setTutorMode("avatar")}>Avatar Tutor</button>
+                  </div>
+                )}
+
                 <div className="view-mode-switch" aria-label="Classroom layout">
                   <button
                     className={viewMode === "both" ? "active" : ""}
@@ -1993,13 +2030,7 @@ async function deleteSavedNote(note: SavedNote) {
                   <section className="lesson-column">
                     <div className="video-panel">
                       {videoId ? (
-                        <iframe
-                          className="youtube-frame"
-                          src={`https://www.youtube-nocookie.com/embed/${videoId}`}
-                          title="YouTube learning video"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          allowFullScreen
-                        />
+                        <LessonVideo videoId={videoId} controls={lessonControls} />
                       ) : (
                         <div className="empty-video">
                           <span className="empty-video-icon">▶</span>
@@ -2038,7 +2069,11 @@ async function deleteSavedNote(note: SavedNote) {
                   </section>
                 )}
 
-                {viewMode !== "video" && (
+                {viewMode !== "video" && tutorMode === "avatar" && (
+                  <AvatarTutor key={`${videoId}-${currentSessionId ?? "pending"}`} apiBase={API_URL} token={token} learningSessionId={currentSessionId} segments={transcriptSegments} controls={lessonControls} />
+                )}
+
+                {viewMode !== "video" && tutorMode === "text" && (
                   <section className="chat-panel" aria-label="AI Tutor chat">
                     <header className="chat-header">
                       <div>
@@ -2529,6 +2564,10 @@ async function deleteSavedNote(note: SavedNote) {
               <span className="eyebrow">AI CLASSROOM</span>
 
               <h1>{page}</h1>
+
+              {page === "Mock Interview" && (
+                <InterviewWorkspace apiBase={API_URL} token={token} />
+              )}
 
               {page === "My Learning" && (
                 <div className="content-card">

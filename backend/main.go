@@ -62,6 +62,10 @@ func main() {
 
 	log.Println("Database migrations completed successfully!")
 
+	avatarCleanupCtx, cancelAvatarCleanup := context.WithCancel(context.Background())
+	defer cancelAvatarCleanup()
+	services.StartAvatarSessionCleanup(avatarCleanupCtx, db)
+
 	jwtService := services.NewJWTService(cfg.JWTSecret)
 
 	userRepository := repositories.NewUserRepository(db)

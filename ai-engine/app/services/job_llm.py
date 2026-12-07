@@ -62,9 +62,7 @@ def retry_time(exc):
             pass
 
         try:
-            seconds = (
-                parsedate_to_datetime(value) - now()
-            ).total_seconds()
+            seconds = (parsedate_to_datetime(value) - now()).total_seconds()
 
             candidates.append(seconds)
             continue
@@ -87,10 +85,7 @@ def retry_time(exc):
             }
 
             candidates.append(
-                sum(
-                    float(number) * units[unit]
-                    for number, unit in parts
-                )
+                sum(float(number) * units[unit] for number, unit in parts)
             )
 
     match = re.search(
@@ -102,9 +97,7 @@ def retry_time(exc):
     if match:
         candidates.append(float(match.group(1)))
 
-    return now() + timedelta(
-        seconds=max([60, *candidates])
-    )
+    return now() + timedelta(seconds=max([60, *candidates]))
 
 
 def generate_for_job(conn, prompt):
@@ -121,11 +114,13 @@ def generate_for_job(conn, prompt):
     }
 
     provider_order = list(
-        dict.fromkeys([
-            AI_PROVIDER,
-            "gemini",
-            "groq",
-        ])
+        dict.fromkeys(
+            [
+                AI_PROVIDER,
+                "gemini",
+                "groq",
+            ]
+        )
     )
 
     waits = []
@@ -173,15 +168,9 @@ def generate_for_job(conn, prompt):
 
         except Exception as exc:
 
-            code = (
-                getattr(exc, "status_code", None)
-                or getattr(exc, "code", None)
-            )
+            code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
 
-            rate_limited = (
-                str(code) == "429"
-                or "RESOURCE_EXHAUSTED" in str(exc)
-            )
+            rate_limited = str(code) == "429" or "RESOURCE_EXHAUSTED" in str(exc)
 
             if rate_limited:
 
@@ -215,8 +204,12 @@ def generate_for_job(conn, prompt):
                 )
 
             elif str(code) in (
-                "400", "401", "403",
-                "404", "413", "422",
+                "400",
+                "401",
+                "403",
+                "404",
+                "413",
+                "422",
             ):
 
                 logger.warning(
@@ -239,6 +232,4 @@ def generate_for_job(conn, prompt):
     if transient_error:
         raise RuntimeError("Temporary LLM failure")
 
-    raise PermanentError(
-        "No usable LLM provider or invalid request"
-    )
+    raise PermanentError("No usable LLM provider or invalid request")

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -30,11 +31,11 @@ func RunMigrations(db *sql.DB) error {
 		base := filepath.Base(file)
 		versionText := strings.SplitN(base, "_", 2)[0]
 
-		var version int64
-		if _, err := fmt.Sscan(versionText, &version); err != nil {
+		version, err := strconv.ParseInt(versionText, 10, 64)
+
+		if err != nil || version <= 0 {
 			return fmt.Errorf("invalid migration filename: %s", base)
 		}
-
 		var exists bool
 		err = db.QueryRow(
 			"SELECT EXISTS (SELECT 1 FROM schema_migrations WHERE version = $1)",

@@ -71,7 +71,7 @@ NUMBER_WORDS = {
 
 class StructuredInterviewer(Agent):
 
-    def __init__(self):
+    def __init__(self, config: InterviewConfig | None = None, report_callback=None):
 
         super().__init__(
             instructions=(
@@ -93,6 +93,8 @@ class StructuredInterviewer(Agent):
         self.max_questions = None
 
         self.lock = asyncio.Lock()
+        self.initial_config = config
+        self.report_callback = report_callback
 
     # Speak without sending oversized TTS requests
     def speak(self, message):
@@ -111,6 +113,21 @@ class StructuredInterviewer(Agent):
 
     # Automatically called when session starts
     async def on_enter(self):
+
+        if self.initial_config is not None:
+            self.role = self.initial_config.role
+            self.experience = self.initial_config.experience
+            self.difficulty = self.initial_config.difficulty
+            self.max_questions = self.initial_config.max_questions
+            try:
+                await self.start_dynamic_interview()
+            except Exception:
+                logger.exception("Could not start application interview")
+                self.completed = True
+                self.stage = "failed"
+                self.speak("The interview could not start. Please try again later.")
+                self.session.shutdown(drain=True)
+            return
 
         self.speak(
             "Welcome to AI Classroom! "
@@ -405,11 +422,13 @@ class StructuredInterviewer(Agent):
                             self.interview_id
                         )
 
-                        self.speak_report(report)
+                        await self.finish_report(report)
 
                     else:
 
                         self.speak("Interview cancelled.")
+                        if self.initial_config is not None:
+                            self.session.shutdown(drain=True)
 
                     self.completed = True
                     self.stage = "completed"
@@ -434,7 +453,7 @@ class StructuredInterviewer(Agent):
                     self.completed = True
                     self.stage = "completed"
 
-                    self.speak_report(result)
+                    await self.finish_report(result)
 
                 else:
 
@@ -463,9 +482,22 @@ class StructuredInterviewer(Agent):
                     "A technical error occurred. "
                     "Please restart your interview."
                 )
+                if self.initial_config is not None:
+                    self.session.shutdown(drain=True)
 
         # Prevent an unnecessary default LLM reply
         raise StopResponse()
+
+    async def finish_report(self, report):
+        if self.report_callback is not None:
+            try:
+                await self.report_callback(report)
+            except Exception:
+                logger.exception("Could not save interview report")
+                self.speak("Your score could not be saved to history, but I can still read it to you.")
+        self.speak_report(report)
+        if self.initial_config is not None:
+            self.session.shutdown(drain=True)
 
     def speak_report(self, report):
 

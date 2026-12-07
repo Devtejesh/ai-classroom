@@ -5,6 +5,7 @@ import time
 from google import genai
 from google.genai import types
 from groq import Groq
+from app.services.token_usage import track_token_usage
 
 from app.config import (
     AI_PROVIDER,
@@ -15,7 +16,6 @@ from app.config import (
 )
 
 logger = logging.getLogger(__name__)
-
 
 def generate_with_gemini(prompt: str) -> str:
     if not GEMINI_API_KEY:
@@ -34,6 +34,10 @@ def generate_with_gemini(prompt: str) -> str:
             input=prompt,
         )
 
+        track_token_usage(
+            "gemini", GEMINI_MODEL, interaction
+        )
+
         answer = interaction.output_text
 
         if not answer or not answer.strip():
@@ -43,7 +47,6 @@ def generate_with_gemini(prompt: str) -> str:
 
     finally:
         client.close()
-
 
 def generate_with_groq(prompt: str) -> str:
     if not GROQ_API_KEY:
@@ -67,13 +70,16 @@ def generate_with_groq(prompt: str) -> str:
         temperature=0.4,
     )
 
+    track_token_usage(
+        "groq", GROQ_MODEL, response
+    )
+
     answer = response.choices[0].message.content
 
     if not answer or not answer.strip():
         raise RuntimeError("Groq returned an empty response.")
 
     return answer.strip()
-
 
 def generate_response(prompt: str) -> str:
     if not prompt or not prompt.strip():
