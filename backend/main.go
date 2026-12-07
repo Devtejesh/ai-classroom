@@ -94,8 +94,9 @@ func main() {
 		origin := c.Request.Header.Get("Origin")
 
 		allowedOrigins := map[string]bool{
-			"http://localhost:5174": true,
-			"http://127.0.0.1:5174": true,
+			"http://localhost:5174":                      true,
+			"http://127.0.0.1:5174":                      true,
+			"https://ai-classroom-frontend.onrender.com": true,
 		}
 
 		if allowedOrigins[origin] {
