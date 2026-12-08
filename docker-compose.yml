@@ -1,4 +1,128 @@
+
 services:
+
+  # ==============================
+  # GO BACKEND
+  # ==============================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ai-classroom-backend:1.0
+    container_name: ai-classroom-backend
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      SERVER_PORT: "8081"
+      FRONTEND_URL: http://localhost:5174
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # PYTHON AI ENGINE
+  # ==============================
+  ai-engine:
+    build:
+      context: ./ai-engine
+      dockerfile: Dockerfile
+    image: ai-classroom-ai-engine:1.0
+    container_name: ai-classroom-ai-engine
+
+    env_file:
+      - ./ai-engine/.env
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # AI INTERVIEW ENGINE
+  # ==============================
+  interview-engine:
+    build:
+      context: ./interview-engine
+      dockerfile: Dockerfile
+    image: ai-classroom-interview-engine:1.0
+    container_name: ai-classroom-interview-engine
+
+    env_file:
+      - ./interview-engine/.env
+
+    environment:
+      AVATAR_BACKEND_URL: http://backend:8081/api
+      AVATAR_AI_ENGINE_URL: http://ai-engine:8000/api
+      PORT: "8081"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-engine:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # REACT FRONTEND
+  # ==============================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:8081/api
+        VITE_AI_ENGINE_URL: http://localhost:8000/api
+
+    image: ai-classroom-frontend:1.0
+    container_name: ai-classroom-frontend
+
+    ports:
+      - "127.0.0.1:5174:80"
+
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai-engine:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+  # ==============================
+  # EXISTING KAFKA CONFIGURATION
+  # ==============================
   kafka:
     image: apache/kafka:3.9.1
     container_name: ai-classroom-kafka
@@ -33,5 +157,7 @@ services:
 
     restart: unless-stopped
 
+
 volumes:
   kafka_data:
+ 

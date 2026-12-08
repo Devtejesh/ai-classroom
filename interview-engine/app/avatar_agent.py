@@ -1,7 +1,9 @@
 import os
+import sys
 import asyncio
 from datetime import datetime, timezone
 import logging
+
 
 from livekit import agents
 
@@ -179,6 +181,7 @@ if __name__ == "__main__":
         level=logging.INFO
     )
 
-    validate_config()
+    if "download-files" not in sys.argv[1:]:
+        validate_config()
 
     agents.cli.run_app(server)

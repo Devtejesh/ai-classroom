@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+logs
+*.log
+*.exe
+*.test
+coverage.out
+.venv
+tmp
