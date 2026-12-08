@@ -27,7 +27,9 @@ from app.tutor_agent import VideoTutor
 
 logger = logging.getLogger(__name__)
 
-server = AgentServer()
+server = AgentServer(
+    num_idle_processes=0,
+)
 
 
 @server.rtc_session(
