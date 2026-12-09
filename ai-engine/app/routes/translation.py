@@ -1,9 +1,13 @@
 
 import logging
 import re
+import tempfile
+
+from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from pydantic import BaseModel, HttpUrl
+
 from youtube_transcript_api import YouTubeTranscriptApi
 from youtube_transcript_api._errors import (
     IpBlocked,
@@ -16,6 +20,8 @@ from youtube_transcript_api._errors import (
 
 from app.services.transcription import transcribe_hindi_to_english
 from app.services.translation import translate_segments
+from app.services.youtube_transcript import fetch_supadata_transcript
+
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +47,9 @@ class YouTubeProcessRequest(BaseModel):
     target_language: str
 
 
+# Extract YouTube video ID
 def extract_video_id(url: str) -> str:
+
     patterns = [
         r"(?:youtube\.com/watch\?v=)([a-zA-Z0-9_-]{11})",
         r"(?:youtu\.be/)([a-zA-Z0-9_-]{11})",
@@ -51,6 +59,7 @@ def extract_video_id(url: str) -> str:
 
     for pattern in patterns:
         match = re.search(pattern, url)
+
         if match:
             return match.group(1)
 
@@ -60,22 +69,33 @@ def extract_video_id(url: str) -> str:
     )
 
 
+# Fetch transcript with Supadata fallback
 def fetch_youtube_transcript(
     video_id: str,
     language_code: str | None = None,
 ) -> dict:
+
     try:
+
         api = YouTubeTranscriptApi()
         transcript_list = api.list(video_id)
 
         if language_code:
+
             transcript = transcript_list.find_transcript(
                 [language_code]
             )
+
         else:
+
             available = list(transcript_list)
+
             if not available:
-                raise NoTranscriptFound(video_id, [], None)
+                raise HTTPException(
+                    status_code=404,
+                    detail="No transcript available.",
+                )
+
             transcript = available[0]
 
         fetched = transcript.fetch()
@@ -88,6 +108,11 @@ def fetch_youtube_transcript(
             }
             for item in fetched
         ]
+
+        logger.info(
+            "Primary YouTube provider succeeded: %s segments",
+            len(segments),
+        )
 
         return {
             "segments": segments,
@@ -104,26 +129,38 @@ def fetch_youtube_transcript(
             ],
         }
 
-    except (RequestBlocked, IpBlocked, YouTubeRequestFailed):
-        logger.exception("YouTube request failed")
-        raise HTTPException(
-            status_code=503,
-            detail="YouTube temporarily blocked the request.",
+    # Supadata fallback for blocked YouTube requests
+    except (
+        RequestBlocked,
+        IpBlocked,
+        YouTubeRequestFailed,
+    ):
+
+        logger.warning(
+            "YouTube request failed. Switching to Supadata."
+        )
+
+        return fetch_supadata_transcript(
+            video_id=video_id,
+            language_code=language_code,
         )
 
     except TranscriptsDisabled:
+
         raise HTTPException(
             status_code=404,
             detail="Transcripts are disabled for this video.",
         )
 
     except NoTranscriptFound:
+
         raise HTTPException(
             status_code=404,
             detail="No transcript found for the requested language.",
         )
 
     except VideoUnavailable:
+
         raise HTTPException(
             status_code=404,
             detail="YouTube video is unavailable.",
@@ -133,32 +170,39 @@ def fetch_youtube_transcript(
         raise
 
     except Exception:
+
         logger.exception("Transcript retrieval failed")
+
         raise HTTPException(
             status_code=500,
             detail="Failed to retrieve YouTube transcript.",
         )
 
 
+# Audio transcription endpoint
 @router.post("/transcription")
 async def transcribe_audio(
     file: UploadFile = File(...),
 ):
+
     if not file.filename:
+
         raise HTTPException(
             status_code=400,
             detail="Audio file is required.",
         )
 
-    audio_data = await file.read()
+    audio_data = await file.read(MAX_AUDIO_SIZE + 1)
 
     if not audio_data:
+
         raise HTTPException(
             status_code=400,
             detail="Uploaded audio file is empty.",
         )
 
     if len(audio_data) > MAX_AUDIO_SIZE:
+
         raise HTTPException(
             status_code=413,
             detail="Audio file exceeds the 25 MB limit.",
@@ -167,12 +211,14 @@ async def transcribe_audio(
     temp_path = None
 
     try:
+
         suffix = Path(file.filename).suffix or ".wav"
 
         with tempfile.NamedTemporaryFile(
             suffix=suffix,
             delete=False,
         ) as temp_file:
+
             temp_file.write(audio_data)
             temp_path = temp_file.name
 
@@ -184,22 +230,26 @@ async def transcribe_audio(
         }
 
     except Exception:
+
         logger.exception("Audio transcription failed")
+
         raise HTTPException(
             status_code=500,
             detail="Audio transcription failed.",
         )
 
     finally:
+
         if temp_path and Path(temp_path).exists():
             Path(temp_path).unlink()
 
 
-
+# YouTube transcript endpoint
 @router.post("/youtube/transcript")
-async def get_youtube_transcript(
+def get_youtube_transcript(
     request: YouTubeRequest,
 ):
+
     video_id = extract_video_id(str(request.url))
 
     result = fetch_youtube_transcript(
@@ -214,23 +264,28 @@ async def get_youtube_transcript(
     }
 
 
+# Transcript translation endpoint
 @router.post("/translate")
-async def translate_transcript(
+def translate_transcript(
     request: TranslationRequest,
 ):
+
     if request.target_language not in SUPPORTED_LANGUAGES:
+
         raise HTTPException(
             status_code=400,
             detail="Unsupported target language. Use hi, en, or te.",
         )
 
     if not request.segments:
+
         raise HTTPException(
             status_code=400,
             detail="Transcript segments are required.",
         )
 
     try:
+
         translated = translate_segments(
             request.segments,
             request.source_language,
@@ -245,18 +300,23 @@ async def translate_transcript(
         }
 
     except Exception:
+
         logger.exception("Transcript translation failed")
+
         raise HTTPException(
             status_code=500,
             detail="Transcript translation failed.",
         )
 
 
+# Complete YouTube processing endpoint
 @router.post("/youtube/process")
-async def process_youtube_video(
+def process_youtube_video(
     request: YouTubeProcessRequest,
 ):
+
     if request.target_language not in SUPPORTED_LANGUAGES:
+
         raise HTTPException(
             status_code=400,
             detail="Unsupported target language. Use hi, en, or te.",
@@ -270,16 +330,23 @@ async def process_youtube_video(
     original_segments = transcript_data["segments"]
 
     if source_language == request.target_language:
+
         translated_segments = original_segments
+
     else:
+
         try:
+
             translated_segments = translate_segments(
                 original_segments,
                 source_language,
                 request.target_language,
             )
+
         except Exception:
-            logger.exception("Ollama translation failed")
+
+            logger.exception("Transcript translation failed")
+
             raise HTTPException(
                 status_code=500,
                 detail="Transcript translation failed.",
