@@ -6,6 +6,7 @@ import { AvatarTutor } from "./components/avatar/AvatarTutor";
 import { InterviewWorkspace } from "./components/avatar/InterviewWorkspace";
 import { LessonVideo } from "./components/avatar/LessonVideo";
 import { YouTubeDiscovery } from "./components/youtube/YouTubeDiscovery";
+import { WatchParty } from "./components/watchparty/WatchParty";
 import type { LessonControls } from "./components/avatar/LessonVideo";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -28,7 +29,7 @@ const AI_ENGINE_URL =
 
 type AuthMode = "login" | "register";
 
-type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview";
+type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview" | "Watch Party";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -216,7 +217,7 @@ function AttachmentPreview({
 }
 
 function App() {
-  const [page, setPage] = useState<Page>("Home");
+  const [page, setPage] = useState<Page>(() => new URLSearchParams(window.location.search).has("watchParty") ? "Watch Party" : "Home");
   const [authMode, setAuthMode] = useState<AuthMode>("register");
 
   const [authLinkType, setAuthLinkType] = useState(() => {
@@ -1600,6 +1601,7 @@ async function deleteSavedNote(note: SavedNote) {
     { label: "Home", icon: "⌂" },
     { label: "My Learning", icon: "▷" },
     { label: "Mock Interview", icon: "◎" },
+    { label: "Watch Party", icon: "◉" },
     { label: "Library", icon: "▤" },
     { label: "Analytics", icon: "▥" },
   ];
@@ -2624,6 +2626,10 @@ async function deleteSavedNote(note: SavedNote) {
 
               {page === "Mock Interview" && (
                 <InterviewWorkspace apiBase={API_URL} token={token} />
+              )}
+
+              {page === "Watch Party" && (
+                <WatchParty apiBase={API_URL} token={token} />
               )}
 
               {page === "My Learning" && (
