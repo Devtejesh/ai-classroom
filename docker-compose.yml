@@ -44,8 +44,18 @@ services:
     image: ai-classroom-ai-engine:1.0
     container_name: ai-classroom-ai-engine
 
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
     env_file:
       - ./ai-engine/.env
+
+    environment:
+      AUTH_BACKEND_URL: http://backend:8081/api
 
     ports:
       - "127.0.0.1:8000:8000"
@@ -69,6 +79,9 @@ services:
       dockerfile: Dockerfile
     image: ai-classroom-interview-engine:1.0
     container_name: ai-classroom-interview-engine
+
+    profiles:
+      - avatar
 
     env_file:
       - ./interview-engine/.env
