@@ -7,6 +7,7 @@ import time
 from google import genai
 from google.genai import types
 from groq import AsyncGroq
+from app.services.token_usage import track_token_usage
 
 from app.config import GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY
 
@@ -33,11 +34,10 @@ async def generate_voice_answer(prompt: str) -> str:
                 ),
                 timeout=10,
             )
-            usage = response.usage_metadata
-            logger.info("VOICE_TUTOR_USAGE provider=gemini input=%s output=%s total=%s",
-                        getattr(usage, "prompt_token_count", None),
-                        getattr(usage, "candidates_token_count", None),
-                        getattr(usage, "total_token_count", None))
+            track_token_usage(
+                "gemini", model, response,
+                feature="avatar_tutor"
+            )
             answer = (response.text or "").strip()
             if not answer:
                 raise RuntimeError("Empty Gemini response")
@@ -67,11 +67,10 @@ async def generate_voice_answer(prompt: str) -> str:
             ),
             timeout=20,
         )
-        usage = response.usage
-        logger.info("VOICE_TUTOR_USAGE provider=groq input=%s output=%s total=%s",
-                    getattr(usage, "prompt_tokens", None),
-                    getattr(usage, "completion_tokens", None),
-                    getattr(usage, "total_tokens", None))
+        track_token_usage(
+            "groq", model, response,
+            feature="avatar_tutor"
+        )
         answer = (response.choices[0].message.content or "").strip()
         if not answer:
             raise RuntimeError("Empty Groq response")
