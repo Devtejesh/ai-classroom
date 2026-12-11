@@ -37,7 +37,7 @@ class BackendSession:
 
     async def request(self, method: str, suffix: str = "", payload=None):
         endpoint = f"{self.base}/internal/avatar/sessions/{self.id}{suffix}"
-        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=6)) as client:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60 if suffix == "/claim" else 6)) as client:
             async with client.request(method, endpoint, json=payload,
                                       headers={"Authorization": "Bearer " + self.secret},
                                       allow_redirects=False) as response:
