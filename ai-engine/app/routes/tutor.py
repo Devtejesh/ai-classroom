@@ -1,3 +1,6 @@
+from fastapi import Depends
+from app.security.auth import require_authenticated_user
+
 
 import logging
 import json
@@ -236,7 +239,7 @@ def generate_tutor_answer(
         raise
 
 
-@router.post("/tutor")
+@router.post("/tutor", dependencies=[Depends(require_authenticated_user)])
 async def ask_tutor(request: TutorRequest):
 
     try:

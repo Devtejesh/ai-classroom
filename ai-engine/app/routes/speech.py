@@ -1,3 +1,6 @@
+from fastapi import Depends
+from app.security.auth import require_authenticated_user
+
 
 import base64
 import logging
@@ -97,8 +100,8 @@ def generate_speech(
     return audio_bytes
 
 
-@router.post("/speech")
-@router.post("/tutor/speak")
+@router.post("/speech", dependencies=[Depends(require_authenticated_user)])
+@router.post("/tutor/speak", dependencies=[Depends(require_authenticated_user)])
 async def create_speech(request: SpeechRequest):
 
     try:

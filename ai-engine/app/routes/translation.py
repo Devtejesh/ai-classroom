@@ -1,3 +1,6 @@
+from fastapi import Depends
+from app.security.auth import require_authenticated_user
+
 
 import logging
 import re
@@ -180,7 +183,7 @@ def fetch_youtube_transcript(
 
 
 # Audio transcription endpoint
-@router.post("/transcription")
+@router.post("/transcription", dependencies=[Depends(require_authenticated_user)])
 async def transcribe_audio(
     file: UploadFile = File(...),
 ):
@@ -245,7 +248,7 @@ async def transcribe_audio(
 
 
 # YouTube transcript endpoint
-@router.post("/youtube/transcript")
+@router.post("/youtube/transcript", dependencies=[Depends(require_authenticated_user)])
 def get_youtube_transcript(
     request: YouTubeRequest,
 ):
@@ -265,7 +268,7 @@ def get_youtube_transcript(
 
 
 # Transcript translation endpoint
-@router.post("/translate")
+@router.post("/translate", dependencies=[Depends(require_authenticated_user)])
 def translate_transcript(
     request: TranslationRequest,
 ):
@@ -310,7 +313,7 @@ def translate_transcript(
 
 
 # Complete YouTube processing endpoint
-@router.post("/youtube/process")
+@router.post("/youtube/process", dependencies=[Depends(require_authenticated_user)])
 def process_youtube_video(
     request: YouTubeProcessRequest,
 ):

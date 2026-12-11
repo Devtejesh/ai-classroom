@@ -832,6 +832,12 @@ const filteredNotes = savedNotes.filter((note) =>
   async function loadLesson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
+    if (!token || !user) {
+      setAuthMode("login");
+      setShowAuth(true);
+      return;
+    }
+
     setVideoError("");
 
     const id = getYouTubeId(videoUrl.trim());
@@ -852,6 +858,7 @@ const filteredNotes = savedNotes.filter((note) =>
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           url: videoUrl.trim(),
@@ -931,6 +938,7 @@ const filteredNotes = savedNotes.filter((note) =>
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
           text: text.trim(),
@@ -1089,13 +1097,19 @@ const filteredNotes = savedNotes.filter((note) =>
         files.forEach((file) => form.append("files", file));
         response = await fetch(`${AI_ENGINE_URL}/tutor/attachments`, {
           method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
           body: form,
           signal: controller.signal,
         });
       } else {
         response = await fetch(`${AI_ENGINE_URL}/tutor`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(payload),
           signal: controller.signal,
         });
@@ -1553,18 +1567,17 @@ async function deleteSavedNote(note: SavedNote) {
 
   /* Authentication screen */
 
-  if (showAuth) {
+  if (showAuth || !token || !user) {
     return (
       <div className="auth-screen">
-        <button
-          className="auth-back"
-          onClick={() => {
-            returnToLogin();
-            setShowAuth(false);
-          }}
-        >
-          ← Back to classroom
-        </button>
+        {token && user && !authLinkType && (
+          <button
+            className="auth-back"
+            onClick={() => setShowAuth(false)}
+          >
+            ← Back to classroom
+          </button>
+        )}
 
         <div className="auth-card">
           <div className="brand-title">AI CLASSROOM</div>
