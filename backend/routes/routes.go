@@ -40,6 +40,7 @@ func SetupRoutes(
 	aiJobHandler := handlers.NewAIJobHandler(db)
 
 	api := router.Group("/api")
+	api.GET("/youtube/search", middleware.AuthMiddleware(jwtService, db), handlers.NewYouTubeSearchHandler())
 
 	// Voice sessions share the existing authenticated user identity.
 	avatarHandler := handlers.NewAvatarHandler(db)

@@ -5,6 +5,7 @@ import "./components/avatar/avatar.css";
 import { AvatarTutor } from "./components/avatar/AvatarTutor";
 import { InterviewWorkspace } from "./components/avatar/InterviewWorkspace";
 import { LessonVideo } from "./components/avatar/LessonVideo";
+import { YouTubeDiscovery } from "./components/youtube/YouTubeDiscovery";
 import type { LessonControls } from "./components/avatar/LessonVideo";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -265,6 +266,8 @@ function App() {
   /* Video states */
 
   const [videoUrl, setVideoUrl] = useState("");
+  const [lessonLoading, setLessonLoading] = useState(false);
+  const lessonRequest = useRef<AbortController | null>(null);
   const [videoId, setVideoId] = useState("");
   const [currentSessionId, setCurrentSessionId] = useState<number | null>(null);
 
@@ -815,6 +818,14 @@ const filteredNotes = savedNotes.filter((note) =>
   /* Logout */
 
   function logout() {
+    lessonRequest.current?.abort();
+    lessonRequest.current = null;
+    setLessonLoading(false);
+    resetChat();
+    setVideoId("");
+    setVideoUrl("");
+    setCurrentSessionId(null);
+    setTranscriptSegments([]);
     resetChat();
     localStorage.removeItem("ai_classroom_token");
 
@@ -829,8 +840,13 @@ const filteredNotes = savedNotes.filter((note) =>
 
   /* Load YouTube lesson */
 
-  async function loadLesson(event: FormEvent<HTMLFormElement>) {
+  function loadLesson(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    void openLesson(videoUrl);
+  }
+
+  async function openLesson(selectedUrl: string) {
+    if (lessonRequest.current) return;
 
     if (!token || !user) {
       setAuthMode("login");
@@ -840,13 +856,21 @@ const filteredNotes = savedNotes.filter((note) =>
 
     setVideoError("");
 
-    const id = getYouTubeId(videoUrl.trim());
+    const id = getYouTubeId(selectedUrl.trim());
 
     if (!id) {
       setVideoError("Please enter a valid YouTube video URL.");
       return;
     }
 
+    const controller = new AbortController();
+    lessonRequest.current = controller;
+    setLessonLoading(true);
+    setVideoUrl(selectedUrl);
+    resetChat();
+    textVoiceEpoch.current += 1;
+    setAudioUrl("");
+    setSourceLanguage("unknown");
     setVideoId(id);
     setCurrentSessionId(null);
     setTranscriptSegments([]);
@@ -861,8 +885,9 @@ const filteredNotes = savedNotes.filter((note) =>
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          url: videoUrl.trim(),
+          url: selectedUrl.trim(),
         }),
+        signal: controller.signal,
       });
 
       const data = await response.json();
@@ -877,6 +902,9 @@ const filteredNotes = savedNotes.filter((note) =>
         throw new Error("Transcript was not returned by AI Engine.");
       }
 
+      if (controller.signal.aborted) return;
+      if (!data.segments.length) throw new Error("No transcript is available for this video. Try another lesson.");
+
       // Create a new learning session in PostgreSQL.
       const sessionResponse = await fetch(`${API_URL}/learning/sessions`, {
         method: "POST",
@@ -888,6 +916,7 @@ const filteredNotes = savedNotes.filter((note) =>
           video_id: id,
           video_title: data.title || `YouTube lesson (${id})`,
         }),
+        signal: controller.signal,
       });
 
       const sessionData = await sessionResponse.json();
@@ -898,6 +927,7 @@ const filteredNotes = savedNotes.filter((note) =>
         );
       }
 
+      if (controller.signal.aborted) return;
       setCurrentSessionId(sessionData.session.id);
       setTranscriptSegments(data.segments);
       setSourceLanguage(data.source_language || "unknown");
@@ -911,13 +941,18 @@ const filteredNotes = savedNotes.filter((note) =>
         `Lesson transcript ready in ${language}. Ask your tutor a question.`,
       );
     } catch (error) {
+      if (controller.signal.aborted) return;
       setVideoError(
         error instanceof Error
           ? error.message
           : "Unable to load lesson transcript.",
       );
-
-      setChatNotice("");
+      setChatNotice("Lesson transcript unavailable. Retry or select another video.");
+    } finally {
+      if (lessonRequest.current === controller) {
+        lessonRequest.current = null;
+        setLessonLoading(false);
+      }
     }
   }
 
@@ -1060,6 +1095,10 @@ const filteredNotes = savedNotes.filter((note) =>
     const value =
       text.trim() || (files.length ? "Explain the attached files." : "");
     if (!value || chatRequestRef.current) return;
+    if (lessonRequest.current || (videoId && !transcriptSegments.length)) {
+      setChatNotice("Wait for the lesson transcript, or retry loading the lesson before asking video questions.");
+      return;
+    }
     const controller = new AbortController();
     chatRequestRef.current = controller;
     const prefix =
@@ -2041,6 +2080,8 @@ async function deleteSavedNote(note: SavedNote) {
                 </div>
               </section>
 
+              <YouTubeDiscovery apiBase={API_URL} token={token} disabled={lessonLoading || notesLoading} onSelect={(url) => { setViewMode("both"); void openLesson(url); }} />
+
               <section className={`classroom-layout mode-${viewMode}`}>
                 {viewMode !== "chat" && (
                   <section className="lesson-column">
@@ -2052,7 +2093,7 @@ async function deleteSavedNote(note: SavedNote) {
                           <span className="empty-video-icon">▶</span>
 
                           <p>
-                            Paste a YouTube lesson link below to start learning.
+                            Search for a video above or paste a YouTube link below to start learning.
                           </p>
                         </div>
                       )}
@@ -2072,8 +2113,8 @@ async function deleteSavedNote(note: SavedNote) {
                             aria-label="YouTube video URL"
                           />
 
-                          <button className="primary-button">
-                            Load lesson
+                          <button className="primary-button" disabled={lessonLoading || notesLoading}>
+                            {lessonLoading ? "Preparing transcript…" : "Load lesson"}
                           </button>
                         </div>
 
