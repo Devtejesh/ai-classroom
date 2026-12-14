@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"ai-classroom/backend/monitoring"
 	"encoding/json"
 	"html"
 	"io"
@@ -37,7 +38,8 @@ var youtubeID = regexp.MustCompile(`^[A-Za-z0-9_-]{11}$`)
 
 // One bounded cache and request budget per backend process; Google enforces the project-wide quota.
 func NewYouTubeSearchHandler() gin.HandlerFunc {
-	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	client := &http.Client{
+		Transport: monitoring.TracedTransport("YouTube.API"), Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	var mu sync.Mutex
 	cache := map[string]youtubeCacheEntry{}
 	day := ""

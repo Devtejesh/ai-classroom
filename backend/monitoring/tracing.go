@@ -2,6 +2,8 @@ package monitoring
 
 import (
 	"context"
+	"os"
+	"strings"
 
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -13,9 +15,21 @@ import (
 
 func SetupTracing(ctx context.Context) (*sdktrace.TracerProvider, error) {
 
+	endpoint := strings.TrimSpace(
+		os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT"),
+	)
+
+	if endpoint == "" {
+		provider := sdktrace.NewTracerProvider(
+			sdktrace.WithSampler(sdktrace.NeverSample()),
+		)
+		otel.SetTracerProvider(provider)
+		otel.SetTextMapPropagator(propagation.TraceContext{})
+		return provider, nil
+	}
+
 	exporter, err := otlptracegrpc.New(ctx,
-		otlptracegrpc.WithEndpoint("localhost:4317"),
-		otlptracegrpc.WithInsecure(),
+		otlptracegrpc.WithEndpointURL(endpoint),
 	)
 
 	if err != nil {

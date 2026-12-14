@@ -1,6 +1,7 @@
 package services
 
 import (
+	"ai-classroom/backend/monitoring"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -51,7 +52,8 @@ func NewLiveKitServiceFromEnv() (*LiveKitService, error) {
 	} else {
 		u.Scheme = "http"
 	}
-	return &LiveKitService{URL: raw, apiURL: strings.TrimRight(u.String(), "/"), key: key, secret: secret, SessionDuration: time.Duration(seconds) * time.Second, client: &http.Client{Timeout: 8 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}, nil
+	return &LiveKitService{URL: raw, apiURL: strings.TrimRight(u.String(), "/"), key: key, secret: secret, SessionDuration: time.Duration(seconds) * time.Second, client: &http.Client{
+		Transport: monitoring.TracedTransport("LiveKit.API"), Timeout: 8 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 func AvatarRoom(id string) string     { return "ac-" + id }

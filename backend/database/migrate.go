@@ -2,13 +2,17 @@ package database
 
 import (
 	"database/sql"
+	"embed"
 	"fmt"
-	"os"
+	"io/fs"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 )
+
+//go:embed migrations/*.up.sql
+var migrationFS embed.FS
 
 func RunMigrations(db *sql.DB) error {
 	if _, err := db.Exec(`
@@ -20,9 +24,13 @@ func RunMigrations(db *sql.DB) error {
 		return fmt.Errorf("failed to create migration tracking table: %w", err)
 	}
 
-	files, err := filepath.Glob("../database/migrations/*.up.sql")
+	files, err := fs.Glob(migrationFS, "migrations/*.up.sql")
 	if err != nil {
 		return fmt.Errorf("failed to find migration files: %w", err)
+	}
+
+	if len(files) == 0 {
+		return fmt.Errorf("no embedded migration files found")
 	}
 
 	sort.Strings(files)
@@ -48,7 +56,7 @@ func RunMigrations(db *sql.DB) error {
 			continue
 		}
 
-		content, err := os.ReadFile(file)
+		content, err := migrationFS.ReadFile(file)
 		if err != nil {
 			return fmt.Errorf("failed to read migration %s: %w", base, err)
 		}

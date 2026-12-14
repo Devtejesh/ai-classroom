@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import "./watch-party.css";
+import { LiveMeeting } from "./LiveMeeting";
 
 type Member = { seat: number; name: string; host: boolean };
 type Message = { id: number; seat: number; name: string; text: string; at: string };
 type Room = { code: string; video_id: string; capacity: number; position: number; playing: boolean; revision: number; is_host: boolean; you: number; members: Member[]; messages: Message[]; expires_at: string };
 type TimedRoom = { room: Room; receivedAt: number };
-type Player = { getCurrentTime(): number; getDuration(): number; getPlayerState(): number; playVideo(): void; pauseVideo(): void; seekTo(seconds: number, allowSeekAhead: boolean): void; destroy(): void };
+type Player = { getCurrentTime(): number; getDuration(): number; getPlayerState(): number; playVideo(): void; pauseVideo(): void; setVolume(value: number): void; seekTo(seconds: number, allowSeekAhead: boolean): void; destroy(): void };
 type YT = { Player: new (element: HTMLElement, config: { events: { onReady: (event: {target: Player}) => void; onError: (event: {data: number}) => void; onAutoplayBlocked: () => void } }) => Player };
 let apiPromise: Promise<YT> | null = null;
 const ytWindow = window as Window & { YT?: YT };
@@ -62,7 +63,10 @@ export function WatchParty({ apiBase, token }: { apiBase: string; token: string 
   const initialCode = new URLSearchParams(window.location.search).get("watchParty") || sessionStorage.getItem(savedCodeKey) || "";
   const [joinCode, setJoinCode] = useState(initialCode);
   const [video, setVideo] = useState("");
-  const [capacity, setCapacity] = useState(10);
+  const [capacity, setCapacity] = useState(4);
+  const [mediaLimit, setMediaLimit] = useState<{enabled:boolean;max_members:number}|null>(null);
+  const [meetingMode, setMeetingMode] = useState(false);
+  const [volume, setVolume] = useState(65);
   const [maximum, setMaximum] = useState<number | null>(null);
   const [room, setRoom] = useState<Room | null>(null);
   const [error, setError] = useState("");
@@ -98,6 +102,12 @@ export function WatchParty({ apiBase, token }: { apiBase: string; token: string 
     }).catch((e: unknown) => { if (!controller.signal.aborted) setError(e instanceof Error ? e.message : "Room limits unavailable."); });
     return () => controller.abort();
   }, [request]);
+  useEffect(() => {
+    const controller = new AbortController();
+    void request<{enabled:boolean;max_members:number}>("/media/limits", "GET", undefined, controller.signal).then(data => { if (!controller.signal.aborted) setMediaLimit(data); }).catch(() => {});
+    return () => controller.abort();
+  }, [request]);
+  useEffect(() => { if (playerReady) { try { player.current?.setVolume(volume); } catch { /* unavailable */ } } }, [volume, playerReady]);
   const accept = useCallback((next: Room) => {
     if (!alive.current || !active.current) return;
     const old = latest.current;
@@ -105,7 +115,7 @@ export function WatchParty({ apiBase, token }: { apiBase: string; token: string 
     latest.current = {room: next, receivedAt: performance.now()}; setRoom(next); setPosition(next.position);
   }, []);
   const resetRoom = useCallback(() => {
-    active.current = false; pollAbort.current?.abort(); latest.current = null; setRoom(null); sessionStorage.removeItem(savedCodeKey); setConnection("Disconnected");
+    active.current = false; pollAbort.current?.abort(); latest.current = null; setRoom(null); setMeetingMode(false); sessionStorage.removeItem(savedCodeKey); setConnection("Disconnected");
   }, []);
   async function enter(path: string, body?: unknown) {
     setBusy(true); setError("");
@@ -221,12 +231,13 @@ export function WatchParty({ apiBase, token }: { apiBase: string; token: string 
     catch { setCopyNotice("Copy the room code below and send it to your friends."); }
   }
   return <section className="wp" aria-label="Watch Party">
-    <div className="wp-intro"><span className="wp-kicker">STUDY TOGETHER</span><h2>One video. One room.</h2><p>Watch an embeddable YouTube video together, discuss it in chat and let the host keep everyone's playback in sync.</p></div>
+    <div className="wp-intro"><span className="wp-kicker">STUDY TOGETHER</span><h2>One video. One room.</h2><p>Watch an embeddable YouTube video together, chat and optionally join a private voice/video call. The host keeps playback in sync.</p></div>
     {error && <p className="wp-error" role="alert">{error}</p>}
     {!room ? <div className="wp-lobby">
       <form className="wp-card" onSubmit={create}><h3>Create a room</h3><p>Choose how many people can join, including you.</p>
         <label>YouTube URL<input required value={video} onChange={(e) => setVideo(e.target.value)} placeholder="https://www.youtube.com/watch?v=…" maxLength={500}/></label>
         <label>Maximum participants {maximum !== null ? `(2–${maximum})` : "(loading…)"}<input type="number" required min={2} max={maximum ?? 50} step={1} value={capacity} onChange={(e) => setCapacity(Number(e.target.value))}/></label>
+        {mediaLimit?.enabled && <p>Live calls: choose up to {mediaLimit.max_members} participants. Larger rooms support synchronized video and chat.</p>}
         <button className="wp-primary" disabled={busy || maximum === null}>Create Watch Party</button>
       </form>
       <form className="wp-card" onSubmit={join}><h3>Join a room</h3><p>Ask your friend for an invite link or room code. Sign-in is required.</p>
@@ -235,10 +246,10 @@ export function WatchParty({ apiBase, token }: { apiBase: string; token: string 
       </form>
     </div> : <>
       <div className="wp-room-head wp-card"><div><span className="wp-kicker">{room.is_host ? "YOU ARE THE HOST" : "GUEST"}</span><h3>{room.members.length} / {room.capacity} participants</h3><p>{connection} · {room.playing ? "Playing" : "Paused"} · {formatTime(position)}</p></div><div className="wp-actions"><button onClick={() => void copyInvite()}>Copy invite</button><button disabled={busy} onClick={() => void leave()}>{room.is_host ? "End room" : "Leave room"}</button></div><div className="wp-code"><span>Room code</span><code>{room.code}</code><small aria-live="polite">{copyNotice}</small></div></div>
-      <div className="wp-layout"><div className="wp-card"><div className="wp-player" ref={mount}/><div className="wp-actions wp-player-actions"><button disabled={!playerReady} onClick={() => {setPlayerNotice(""); synchronize(true);}}>Enable / resync playback</button><span>{formatTime(position)}</span></div>
+      <div className="wp-layout"><div className="wp-card"><div className="wp-video-stage" hidden={meetingMode}><div className="wp-player" ref={mount}/><div className="wp-actions wp-player-actions"><button disabled={!playerReady} onClick={() => {setPlayerNotice(""); synchronize(true);}}>Enable / resync playback</button><span>{formatTime(position)}</span></div><label className="wp-local-volume">My video volume <input type="range" min={0} max={100} value={volume} onChange={e=>setVolume(Number(e.target.value))}/><span>{volume}%</span></label>
       {playerNotice && <p role="status" className="wp-notice">{playerNotice}</p>}
       {room.is_host ? <div className="wp-host-controls"><div className="wp-actions"><button className="wp-primary" disabled={busy || !playerReady} onClick={() => control(room.playing ? "pause" : "play")}>{room.playing ? "Pause everyone" : "Play together"}</button><button disabled={busy || !playerReady} onClick={() => control("seek", Math.max(0, position - 10))}>−10s</button><button disabled={busy || !playerReady} onClick={() => control("seek", Math.min(86400, position + 10))}>+10s</button></div><form className="wp-actions" onSubmit={(e) => {e.preventDefault(); if (seek.trim()) control("seek", Number(seek));}}><label className="wp-inline">Seek to seconds<input aria-label="Seek position in seconds" type="number" min={0} max={86400} step={1} value={seek} onChange={(e) => setSeek(e.target.value)} required/></label><button disabled={busy || !playerReady}>Seek everyone</button></form></div> : <p>Playback is controlled by the host. Use resync if your browser gets behind.</p>}
-      </div><aside className="wp-card wp-side"><h3>People <small>{room.members.length}/{room.capacity}</small></h3><div className="wp-members">{room.members.map((m) => <div key={m.seat}><span className="wp-dot"/><span>{m.host ? "Host" : `Member ${m.seat}`} {m.seat === room.you ? "(you)" : ""}</span></div>)}</div><h3>Group chat</h3><div className="wp-chat" aria-live="polite">{room.messages.length === 0 && <p>No messages yet. Say hello!</p>}{room.messages.map((m) => <div className="wp-message" key={m.id}><strong>{m.seat === room.you ? "You" : m.name === "Host" ? "Host" : `Member ${m.seat}`}</strong><p>{m.text}</p></div>)}</div><form onSubmit={(e) => void send(e)} className="wp-chat-form"><input aria-label="Chat message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} placeholder="Message your room…" required/><button className="wp-primary" disabled={busy || !message.trim()}>Send</button></form></aside></div>
+      </div><LiveMeeting key={room.code} apiBase={apiBase} token={token} code={room.code} capacity={room.capacity} members={room.members} you={room.you} isHost={room.is_host} connected={connection === "Connected"} meetingMode={meetingMode} setMeetingMode={setMeetingMode} onRemove={async seat => { return await mutate(`/rooms/${room.code}/remove`, {seat}); }}/></div><aside className="wp-card wp-side"><h3>People <small>{room.members.length}/{room.capacity}</small></h3><div className="wp-members">{room.members.map((m) => <div key={m.seat}><span className="wp-dot"/><span>{m.name}{m.host ? " · Host" : ""} {m.seat === room.you ? "(you)" : ""}</span></div>)}</div><h3>Group chat</h3><div className="wp-chat" aria-live="polite">{room.messages.length === 0 && <p>No messages yet. Say hello!</p>}{room.messages.map((m) => <div className="wp-message" key={m.id}><strong>{m.seat === room.you ? "You" : m.name}</strong><p>{m.text}</p></div>)}</div><form onSubmit={(e) => void send(e)} className="wp-chat-form"><input aria-label="Chat message" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} placeholder="Message your room…" required/><button className="wp-primary" disabled={busy || !message.trim()}>Send</button></form></aside></div>
       <p className="wp-footnote">Rooms are temporary. Keep this page open while hosting. Rejoin with the room code after a short disconnection. Ads, buffering and embedding restrictions can affect synchronization.</p>
     </>}
   </section>;

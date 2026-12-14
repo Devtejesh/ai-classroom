@@ -43,7 +43,8 @@ func SetupRoutes(
 	api.GET("/youtube/search", middleware.AuthMiddleware(jwtService, db), handlers.NewYouTubeSearchHandler())
 
 	// Authenticated group study rooms; separate from the AI and avatar services.
-	handlers.RegisterWatchPartyRoutes(api.Group("/watch-party", middleware.AuthMiddleware(jwtService, db)))
+	handlers.RegisterWatchPartyRoutes(api.Group("/watch-party", middleware.AuthMiddleware(jwtService, db)), db)
+	handlers.RegisterCareerHubRoutes(api.Group("/career-hub", middleware.AuthMiddleware(jwtService, db)), db)
 
 	// Voice sessions share the existing authenticated user identity.
 	avatarHandler := handlers.NewAvatarHandler(db)

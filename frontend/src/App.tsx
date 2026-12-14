@@ -7,6 +7,9 @@ import { InterviewWorkspace } from "./components/avatar/InterviewWorkspace";
 import { LessonVideo } from "./components/avatar/LessonVideo";
 import { YouTubeDiscovery } from "./components/youtube/YouTubeDiscovery";
 import { WatchParty } from "./components/watchparty/WatchParty";
+import { CareerHub, isCareerSection } from "./components/career/CareerHub";
+import type { CareerSection } from "./components/career/CareerHub";
+import "./components/career/sidebar.css";
 import type { LessonControls } from "./components/avatar/LessonVideo";
 import ReactMarkdown from "react-markdown";
 import remarkMath from "remark-math";
@@ -29,7 +32,7 @@ const AI_ENGINE_URL =
 
 type AuthMode = "login" | "register";
 
-type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview" | "Watch Party";
+type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview" | "Watch Party" | CareerSection;
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -1598,12 +1601,18 @@ async function deleteSavedNote(note: SavedNote) {
     label: Page;
     icon: string;
   }[] = [
-    { label: "Home", icon: "⌂" },
-    { label: "My Learning", icon: "▷" },
-    { label: "Mock Interview", icon: "◎" },
-    { label: "Watch Party", icon: "◉" },
-    { label: "Library", icon: "▤" },
-    { label: "Analytics", icon: "▥" },
+    { label: "Home", icon: "🏠" },
+    { label: "My Learning", icon: "📖" },
+    { label: "Library", icon: "📚" },
+    { label: "Watch Party", icon: "🎬" },
+    { label: "Career Opportunities", icon: "💼" },
+    { label: "Scholarships", icon: "🎓" },
+    { label: "Apprenticeships", icon: "🛠" },
+    { label: "Government Jobs", icon: "🏛" },
+    { label: "Study & Work Abroad", icon: "🌐" },
+    { label: "Free Education", icon: "🆓" },
+    { label: "Mock Interview", icon: "💬" },
+    { label: "Analytics", icon: "📊" },
   ];
 
   /* Authentication screen */
@@ -1948,8 +1957,8 @@ async function deleteSavedNote(note: SavedNote) {
               className={`nav-item ${page === item.label ? "selected" : ""}`}
               onClick={() => setPage(item.label)}
             >
-              <span className="nav-icon">{item.icon}</span>
-              <span>{item.label}</span>
+              <span className="nav-icon" aria-hidden="true">{item.icon}</span>
+              <span>{item.label === "Home" ? "AI Classroom" : item.label === "Library" ? "Notes Library" : item.label === "Watch Party" ? "Live Watch Party" : item.label}</span>
             </button>
           ))}
         </nav>
@@ -2630,6 +2639,10 @@ async function deleteSavedNote(note: SavedNote) {
 
               {page === "Watch Party" && (
                 <WatchParty apiBase={API_URL} token={token} />
+              )}
+
+              {isCareerSection(page) && (
+                <CareerHub key={page} apiBase={API_URL} token={token} section={page} />
               )}
 
               {page === "My Learning" && (

@@ -1,6 +1,7 @@
 package services
 
 import (
+	"ai-classroom/backend/monitoring"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -77,7 +78,8 @@ func sendBrevoEmail(
 	req.Header.Set("Accept", "application/json")
 
 	client := &http.Client{
-		Timeout: 20 * time.Second,
+		Transport: monitoring.TracedTransport("Brevo.SendEmail"),
+		Timeout:   20 * time.Second,
 	}
 
 	resp, err := client.Do(req)

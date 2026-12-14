@@ -321,7 +321,7 @@ func (h *AuthHandler) Login(c *gin.Context) {
 		return
 	}
 
-	token, err := h.JWTService.GenerateToken(user.ID, user.Role, user.SessionVersion)
+	token, err := h.JWTService.GenerateToken(c.Request.Context(), user.ID, user.Role, user.SessionVersion)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to generate token"})
 		return

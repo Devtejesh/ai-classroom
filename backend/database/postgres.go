@@ -21,7 +21,18 @@ func ConnectDB(cfg *config.Config) (*sql.DB, error) {
 		cfg.DBSSLMode,
 	)
 
-	db, err := otelsql.Open("postgres", dsn)
+	db, err := otelsql.Open(
+		"postgres",
+		dsn,
+		otelsql.WithSpanOptions(otelsql.SpanOptions{
+			Ping:           true,
+			DisableQuery:   true,
+			DisableErrSkip: true,
+			RecordError: func(err error) bool {
+				return false
+			},
+		}),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}

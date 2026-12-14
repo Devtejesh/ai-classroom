@@ -1,0 +1,10 @@
+/* Keep feature names visible at every breakpoint. Specificity overrides legacy icon-only rules. */
+.app-shell .sidebar{width:238px;min-width:238px;padding:18px 12px;min-height:0;overflow-y:auto;gap:12px}
+.app-shell .sidebar-logo{margin:0 auto 12px;flex-shrink:0}.app-shell .side-navigation{gap:4px;min-width:0}
+.app-shell .sidebar .nav-item{justify-content:flex-start;gap:10px;min-height:42px;padding:7px 10px;font-size:13px;white-space:normal;line-height:1.25}
+.app-shell .sidebar .nav-item .nav-icon{display:inline-grid;place-items:center;flex:0 0 24px;width:24px;font-size:18px}
+.app-shell .sidebar .nav-item span:last-child{display:inline;min-width:0;overflow-wrap:anywhere}
+.app-shell .sidebar .nav-item:focus-visible{outline:2px solid #90c8ff;outline-offset:-2px}
+.app-shell .sidebar-bottom{padding-top:8px;margin-top:auto}
+@media(min-width:761px) and (max-width:1050px){.app-shell .sidebar{width:176px;min-width:176px;padding:12px 7px}.app-shell .sidebar .nav-item{font-size:12px;gap:6px;padding:6px}}
+@media(max-width:760px){.app-shell{flex-direction:column;height:auto;min-height:100dvh;overflow:visible}.app-shell .sidebar{width:100%;min-width:0;min-height:0;max-height:none;position:relative;display:flex;flex-direction:row;align-items:center;padding:8px;gap:6px;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid #34455d;flex-shrink:0}.app-shell .sidebar-logo{display:none}.app-shell .side-navigation{display:flex;flex-direction:row;overflow:visible;gap:5px;flex:0 0 auto}.app-shell .sidebar .nav-item{width:auto;min-width:max-content;min-height:44px;padding:7px 9px;white-space:nowrap}.app-shell .sidebar-bottom{flex:0 0 auto;padding:0;margin:0}.app-shell .main-column{width:100%;min-width:0}.app-shell .sidebar .nav-item span:last-child{display:inline;font-size:12px}}

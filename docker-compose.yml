@@ -16,6 +16,7 @@ services:
 
     environment:
       SERVER_PORT: "8081"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://jaeger:4317"
       FRONTEND_URL: http://localhost:5174
 
     ports:
@@ -170,6 +171,17 @@ services:
 
     restart: unless-stopped
 
+
+
+  # ==============================
+  # JAEGER DISTRIBUTED TRACING
+  # ==============================
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    container_name: ai-classroom-jaeger
+    ports:
+      - "127.0.0.1:16686:16686"
+    restart: unless-stopped
 
 volumes:
   kafka_data:

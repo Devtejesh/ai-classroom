@@ -1,6 +1,8 @@
 package services
 
 import (
+	"ai-classroom/backend/monitoring"
+	"context"
 	"errors"
 	"time"
 
@@ -25,10 +27,15 @@ type Claims struct {
 }
 
 func (s *JWTService) GenerateToken(
+	ctx context.Context,
 	userID int64,
 	role string,
 	sessionVersion int64,
-) (string, error) {
+) (result string, spanErr error) {
+	_, span := monitoring.StartSpan(ctx, "Auth.GenerateJWT")
+	defer func() {
+		monitoring.EndSpan(span, spanErr)
+	}()
 
 	now := time.Now()
 
@@ -54,8 +61,13 @@ func (s *JWTService) GenerateToken(
 }
 
 func (s *JWTService) ValidateToken(
+	ctx context.Context,
 	tokenString string,
-) (*Claims, error) {
+) (result *Claims, spanErr error) {
+	_, span := monitoring.StartSpan(ctx, "Auth.ValidateJWT")
+	defer func() {
+		monitoring.EndSpan(span, spanErr)
+	}()
 
 	token, err := jwt.ParseWithClaims(
 		tokenString,

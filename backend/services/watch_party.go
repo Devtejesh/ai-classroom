@@ -63,7 +63,7 @@ type WatchPartySnapshot struct {
 }
 type watchPartyMemberState struct {
 	member                      WatchPartyMember
-	seen, lastControl, lastChat time.Time
+	seen, lastControl, lastChat, lastMedia time.Time
 	polling                     bool
 }
 type watchPartyRoom struct {
@@ -74,6 +74,7 @@ type watchPartyRoom struct {
 	playing             bool
 	revision, messageID uint64
 	members             map[string]*watchPartyMemberState
+	blocked             map[string]bool
 	messages            []WatchPartyMessage
 	changed             chan struct{}
 }
@@ -183,6 +184,9 @@ func (s *WatchPartyService) Join(uid, code string) (WatchPartySnapshot, error) {
 	r := s.rooms[code]
 	if r == nil {
 		return WatchPartySnapshot{}, ErrWatchMissing
+	}
+	if r.blocked[uid] {
+		return WatchPartySnapshot{}, ErrWatchForbidden
 	}
 	if m := r.members[uid]; m != nil {
 		m.seen = now

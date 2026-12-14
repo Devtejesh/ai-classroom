@@ -1,0 +1,122 @@
+package services
+
+import (
+	"ai-classroom/backend/monitoring"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"time"
+)
+
+type greenhouseJob struct {
+	ID          int64  `json:"id"`
+	Title       string `json:"title"`
+	AbsoluteURL string `json:"absolute_url"`
+	Location    struct {
+		Name string `json:"name"`
+	} `json:"location"`
+}
+
+type greenhouseResponse struct {
+	Jobs []greenhouseJob `json:"jobs"`
+}
+
+func isIndiaJob(location string) bool {
+	location = strings.ToLower(location)
+
+	locations := []string{
+		"india", "hyderabad", "bangalore",
+		"bengaluru", "mumbai", "pune",
+		"chennai", "delhi", "gurgaon",
+		"gurugram", "noida", "kolkata",
+		"ahmedabad", "kochi", "coimbatore",
+		"visakhapatnam", "vadodara",
+		"thiruvananthapuram", "trivandrum",
+	}
+
+	for _, city := range locations {
+		if strings.Contains(location, city) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func FetchGreenhouseJobs(
+	ctx context.Context,
+	client *http.Client,
+	endpoint string,
+	source CareerSource,
+	now time.Time,
+) ([]CareerNotice, error) {
+	ctx, span := monitoring.StartSpan(ctx, "Career.FetchGreenhouseJobs")
+	defer span.End()
+
+	req, err := http.NewRequestWithContext(
+		ctx, http.MethodGet, endpoint, nil,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("Accept", "application/json")
+
+	res, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("job API request failed: %w", err)
+	}
+	defer res.Body.Close()
+
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("job API HTTP %d", res.StatusCode)
+	}
+
+	var data greenhouseResponse
+
+	err = json.NewDecoder(
+		io.LimitReader(res.Body, 16<<20),
+	).Decode(&data)
+
+	if err != nil {
+		return nil, fmt.Errorf("invalid job API response: %w", err)
+	}
+
+	notices := make([]CareerNotice, 0)
+	seen := make(map[string]bool)
+
+	for _, job := range data.Jobs {
+		if !isIndiaJob(job.Location.Name) {
+			continue
+		}
+
+		link := CareerOfficialURL(
+			job.AbsoluteURL, source.Domain,
+		)
+
+		title := careerClip(job.Title, 240)
+
+		if link == "" || title == "" || seen[link] {
+			continue
+		}
+
+		seen[link] = true
+
+		notices = append(notices, CareerNotice{
+			URL:      link,
+			SourceID: source.ID,
+			Title:    title,
+			Description: careerClip(
+				"Company: "+source.Name+
+					" | Location: "+job.Location.Name, 700,
+			),
+			HowToApply: "Apply through the official job link.",
+			CheckedAt:  now.UTC(),
+		})
+	}
+
+	return notices, nil
+}

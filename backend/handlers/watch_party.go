@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,9 +15,12 @@ import (
 )
 
 // All routes must be registered inside the existing JWT-authenticated group.
-func RegisterWatchPartyRoutes(group *gin.RouterGroup) {
+func RegisterWatchPartyRoutes(group *gin.RouterGroup, db *sql.DB) {
 	max, _ := strconv.Atoi(os.Getenv("WATCH_PARTY_MAX_MEMBERS"))
 	svc := services.NewWatchPartyService(max)
+	media := newWatchMedia()
+	registerWatchLiveRoutes(group, svc, media)
+	media.cleanup(svc)
 	group.GET("/limits", func(c *gin.Context) {
 		c.Header("Cache-Control", "no-store")
 		c.JSON(200, gin.H{"max_members": svc.MaxMembers()})
@@ -34,6 +38,7 @@ func RegisterWatchPartyRoutes(group *gin.RouterGroup) {
 			return
 		}
 		out, err := svc.Create(uid, body.VideoID, body.Capacity)
+		if err == nil { out, err = svc.SetDisplayName(uid, out.Code, watchPartyName(c, db, uid)) }
 		watchPartyReply(c, out, err, 201)
 	})
 	group.POST("/rooms/:code/join", func(c *gin.Context) {
@@ -42,6 +47,7 @@ func RegisterWatchPartyRoutes(group *gin.RouterGroup) {
 			return
 		}
 		out, err := svc.Join(uid, c.Param("code"))
+		if err == nil { out, err = svc.SetDisplayName(uid, out.Code, watchPartyName(c, db, uid)) }
 		watchPartyReply(c, out, err, 200)
 	})
 	group.GET("/rooms/:code", func(c *gin.Context) {
@@ -98,7 +104,10 @@ func RegisterWatchPartyRoutes(group *gin.RouterGroup) {
 		if !ok {
 			return
 		}
-		err := svc.Leave(uid, c.Param("code"))
+		code := c.Param("code")
+		before, _ := svc.Watch(c.Request.Context(), uid, code, 0, false)
+		err := svc.Leave(uid, code)
+		if err == nil { seat := before.You; if before.IsHost { seat = 0 }; if seat > 0 || before.IsHost { _ = media.remove(c.Request.Context(), code, seat) } }
 		watchPartyReply(c, gin.H{"left": true}, err, 200)
 	})
 }

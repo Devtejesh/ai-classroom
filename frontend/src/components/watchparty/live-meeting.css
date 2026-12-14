@@ -1,0 +1,37 @@
+.ac-live{margin-top:14px;padding:16px;background:#101e32;color:#eff5ff;border:1px solid #2a3e57;border-radius:16px;min-width:0}.ac-live-header{display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:flex-start}.ac-live h3{margin:6px 0;font-size:18px}.ac-live p{margin:6px 0;color:#adbed4;font-size:13px}.ac-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:10px;margin-top:14px}.ac-live-meeting .ac-live-grid{grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}.ac-live-tile{border:1px solid #34455d;background:#17263b;min-width:0;overflow:hidden;border-radius:12px}.ac-live-speaking{outline:2px solid #35d6a1;outline-offset:-2px}.ac-live-picture{position:relative;aspect-ratio:4/3;background:#091323;display:flex;align-items:center;justify-content:center;overflow:hidden}.ac-live video{width:100%;height:100%;object-fit:contain;background:#080e19;display:block}.ac-live-avatar{width:55px;height:55px;background:#2d527b;border-radius:100%;display:grid;place-items:center;color:white;font-size:25px;font-weight:700}.ac-live-talking{position:absolute;bottom:6px;left:6px;border-radius:6px;padding:3px 6px;background:#0b624b;color:white;font-size:11px}.ac-live-caption{display:grid;gap:4px;padding:9px;overflow-wrap:anywhere}.ac-live-caption strong{font-size:13px}.ac-live-caption small,.ac-live-note,.ac-live-consent small{font-size:11px;color:#a9b9cd}.ac-live-controls,.ac-live-host-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.ac-live-host-actions{padding:0 9px 9px}.ac-live button{color:#f1f5f9;background:#25364d;border:1px solid #40536b;border-radius:8px;padding:8px 10px;font-size:12px;cursor:pointer}.ac-live button[aria-pressed=true]{background:#1c4f82;border-color:#5a97d3}.ac-live button:disabled{opacity:.5;cursor:not-allowed}.ac-live .ac-live-end{background:#8e2636;border-color:#b94b5b}.ac-live-consent{display:grid;gap:9px;padding:12px 0}.ac-live-consent label{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45}.ac-live-consent input{width:auto!important;margin-top:3px}.ac-live-screen{padding:6px;font-size:12px}.ac-live-screen video{aspect-ratio:16/9;margin-top:5px}.wp-video-stage[hidden]{display:none!important}.wp-local-volume{display:flex!important;align-items:center;gap:8px;flex-direction:row!important;font-size:12px;margin:8px 0}.wp-local-volume input{max-width:160px;padding:0!important}
+
+/* Accessible meeting consent checkbox */
+.wp input[type="checkbox"] {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  flex-shrink: 0;
+  accent-color: #22c55e;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.wp label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  border: 1px solid #42536a;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.wp label:has(input[type="checkbox"]:checked) {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.08);
+}
+
+/* Highlight call button after consent */
+.wp label:has(input[type="checkbox"]:checked) + button:not(:disabled) {
+  background: #16a34a;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}

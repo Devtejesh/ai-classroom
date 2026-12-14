@@ -39,7 +39,7 @@ func AuthMiddleware(
 			return
 		}
 
-		claims, err := jwtService.ValidateToken(parts[1])
+		claims, err := jwtService.ValidateToken(c.Request.Context(), parts[1])
 
 		if err != nil {
 			c.JSON(http.StatusUnauthorized, gin.H{
