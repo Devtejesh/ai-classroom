@@ -21,21 +21,22 @@ type hybridSource struct {
 }
 
 func hybridSources() []hybridSource {
-	return []hybridSource{
+	return append([]hybridSource{
 		{careerSource("pib-career", "PIB recruitment announcements", "https://www.pib.gov.in/ViewRss.aspx?lang=1&reg=1", "Government Jobs", "India", "pib.gov.in", "", "Government press releases; announcements are not confirmed vacancies.", higherLevels), "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", "rss"},
 		{careerSource("isro-direct", "ISRO recruitment notices", "https://www.isro.gov.in/Careers.html", "Government Jobs", "India", "isro.gov.in", "", "Official recruitment announcements; verify opening and closing dates.", higherLevels), "https://www.isro.gov.in/Careers.html", "html"},
 		{careerSource("telangana-gcc", "Invest Telangana GCC announcements", "https://invest.telangana.gov.in/category/it-and-gcc/", "GCC Opportunities", "India", "invest.telangana.gov.in", "", "Official investment announcements; not confirmed vacancies or recruitment contacts.", higherLevels), "https://invest.telangana.gov.in/category/it-and-gcc/", "gcc"},
-	}
+	}, expandedCareerSources()...)
 }
 func hybridDirectory() []CareerSource {
 	out := []CareerSource{}
 	for _, s := range hybridSources() {
 		out = append(out, s.Source)
 	}
-	return out
+	out = append(out, additionalPublicDirectory()...)
+	return append(out, discoveryCareerDirectory()...)
 }
 func isDirectCareerSource(id string) bool {
-	if id == "mongodb" {
+	if publicBoardToken(id) != "" || legacyDirectSource(id) {
 		return true
 	}
 	for _, s := range hybridSources() {
@@ -74,7 +75,7 @@ func parseHybrid(s hybridSource, body []byte, now time.Time) ([]CareerNotice, er
 	}
 	add := func(raw, title, desc string) {
 		title = hybridText(title)
-		if len(title) < 15 || !hybridRelevant(s.Kind, title) {
+		if len(title) < 5 || ((s.Kind != "expanded" && s.Kind != "expanded-rss") && (len(title) < 15 || !hybridRelevant(s.Kind, title))) {
 			return
 		}
 		u, e := url.Parse(html.UnescapeString(strings.TrimSpace(raw)))
@@ -82,7 +83,7 @@ func parseHybrid(s hybridSource, body []byte, now time.Time) ([]CareerNotice, er
 			return
 		}
 		link := CareerOfficialURL(base.ResolveReference(u).String(), s.Source.Domain)
-		if link == "" || seen[link] || link == s.Endpoint {
+		if link == "" || seen[link] || link == s.Endpoint || (strings.HasPrefix(s.Source.ID, "intern-") && !internshipPosting(title, link)) || ((s.Kind == "expanded" || s.Kind == "expanded-rss") && !expandedRelevant(s.Source.Category, title, link)) {
 			return
 		}
 		seen[link] = true
@@ -92,7 +93,7 @@ func parseHybrid(s hybridSource, body []byte, now time.Time) ([]CareerNotice, er
 		}
 		out = append(out, CareerNotice{URL: link, SourceID: s.Source.ID, Title: careerClip(title, 240), Description: careerClip(hybridText(desc), 700), HowToApply: how, CheckedAt: now.UTC()})
 	}
-	if s.Kind == "rss" {
+	if s.Kind == "rss" || s.Kind == "expanded-rss" {
 		var feed struct {
 			Channel struct {
 				Items []struct {
@@ -118,6 +119,7 @@ func parseHybrid(s hybridSource, body []byte, now time.Time) ([]CareerNotice, er
 			add(link, m[3], "")
 		}
 	}
+	expandedTableLinks(s, body, add)
 	if len(out) > 50 {
 		out = out[:50]
 	}
@@ -175,6 +177,11 @@ func collectHybrid(ctx context.Context, db *sql.DB, s hybridSource) error {
 	if err != nil {
 		return err
 	}
+	if feedItems, ok := expandedFeed(ctx, client, s, body); ok {
+		items = feedItems
+		s.Kind = "expanded-rss"
+	}
+	enrichExpandedMNC(ctx, client, s, items)
 	if err = StoreCareerNotices(ctx, db, items); err != nil {
 		return err
 	}

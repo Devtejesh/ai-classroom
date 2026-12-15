@@ -144,7 +144,7 @@ type careerHit struct {
 func CareerNoticeFromHit(s CareerSource, h careerHit, now time.Time) (CareerNotice, bool) {
 	link := CareerOfficialURL(h.URL, s.Domain)
 	title := careerClip(h.Title, 240)
-	if link == "" || title == "" {
+	if link == "" || title == "" || (strings.HasPrefix(s.ID, "intern-") && !internshipPosting(title, link)) {
 		return CareerNotice{}, false
 	}
 	return CareerNotice{URL: link, SourceID: s.ID, Title: title, Description: careerClip(h.Description, 700), Eligibility: careerField(h.Markdown, "eligibility", "qualification", "educational qualification"), Deadline: careerField(h.Markdown, "last date", "application deadline", "closing date"), HowToApply: careerField(h.Markdown, "how to apply", "application process"), CheckedAt: now.UTC()}, true
@@ -227,7 +227,7 @@ func (c *CareerCollector) RunOnce(ctx context.Context) error {
 	day := now.Format("2006-01-02")
 	sources := make([]CareerSource, 0)
 	for _, source := range CareerSources() {
-		if isDirectCareerSource(source.ID) {
+		if !firecrawlDiscoveryEligible(source) {
 			continue
 		}
 		sources = append(sources, source)
@@ -249,8 +249,7 @@ func (c *CareerCollector) RunOnce(ctx context.Context) error {
 		if n == 0 {
 			continue
 		}
-		idx := (int(now.Unix()/86400)*c.Daily + slot) % len(sources)
-		s := sources[idx]
+		s := chooseCareerDiscovery(sources, int(now.Unix()/86400), c.Daily, slot)
 		items, e := c.Search(ctx, s)
 		if e != nil {
 			return e
@@ -292,7 +291,7 @@ func ListCareerNotices(ctx context.Context, db *sql.DB) ([]CareerNotice, error) 
 	ctx, span := monitoring.StartSpan(ctx, "Career.ListNotices")
 	defer span.End()
 
-	rows, e := db.QueryContext(ctx, `SELECT url,source_id,title,description,eligibility,deadline,how_to_apply,checked_at FROM career_hub_notices WHERE checked_at > NOW()-INTERVAL '14 days' ORDER BY checked_at DESC LIMIT 250`)
+	rows, e := db.QueryContext(ctx, `SELECT url,source_id,title,description,eligibility,deadline,how_to_apply,checked_at FROM career_hub_notices WHERE checked_at > NOW()-INTERVAL '14 days' ORDER BY checked_at DESC LIMIT 2000`)
 	if e != nil {
 		return nil, e
 	}

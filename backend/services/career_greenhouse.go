@@ -14,6 +14,7 @@ import (
 type greenhouseJob struct {
 	ID          int64  `json:"id"`
 	Title       string `json:"title"`
+	Content     string `json:"content"`
 	AbsoluteURL string `json:"absolute_url"`
 	Location    struct {
 		Name string `json:"name"`
@@ -78,7 +79,7 @@ func FetchGreenhouseJobs(
 	var data greenhouseResponse
 
 	err = json.NewDecoder(
-		io.LimitReader(res.Body, 16<<20),
+		io.LimitReader(res.Body, 32<<20),
 	).Decode(&data)
 
 	if err != nil {
@@ -89,12 +90,12 @@ func FetchGreenhouseJobs(
 	seen := make(map[string]bool)
 
 	for _, job := range data.Jobs {
-		if !isIndiaJob(job.Location.Name) {
+		if source.Country != "International" && !isIndiaJob(job.Location.Name) {
 			continue
 		}
 
-		link := CareerOfficialURL(
-			job.AbsoluteURL, source.Domain,
+		link := publicBoardJobURL(
+			job.AbsoluteURL, source,
 		)
 
 		title := careerClip(job.Title, 240)
@@ -104,6 +105,7 @@ func FetchGreenhouseJobs(
 		}
 
 		seen[link] = true
+		description, eligibility := jobContent(job.Content)
 
 		notices = append(notices, CareerNotice{
 			URL:      link,
@@ -111,10 +113,11 @@ func FetchGreenhouseJobs(
 			Title:    title,
 			Description: careerClip(
 				"Company: "+source.Name+
-					" | Location: "+job.Location.Name, 700,
+					" | Location: "+job.Location.Name+" | "+description, 700,
 			),
-			HowToApply: "Apply through the official job link.",
-			CheckedAt:  now.UTC(),
+			Eligibility: eligibility,
+			HowToApply:  "Apply through the official job link.",
+			CheckedAt:   now.UTC(),
 		})
 	}
 

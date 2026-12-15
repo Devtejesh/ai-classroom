@@ -1,3 +1,4 @@
+from kafka.config import KAFKA_SECURITY_CONFIG
 import json
 import logging
 import threading
@@ -441,6 +442,7 @@ Text:
                 if status in (
                     "completed",
                     "failed",
+                    "paused",
                 ):
 
                     return
@@ -612,6 +614,7 @@ def ensure_topic():
 
     admin = AdminClient({
         "bootstrap.servers": KAFKA_BOOTSTRAP_SERVERS,
+        **KAFKA_SECURITY_CONFIG,
     })
 
     futures = admin.create_topics([

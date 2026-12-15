@@ -21,6 +21,7 @@ func RegisterCareerHubRoutes(group *gin.RouterGroup, db *sql.DB) {
 		}
 		c.JSON(200, gin.H{"notices": items})
 	})
+	registerCareerPreferences(group, db)
 	services.StartCareerCollector(db)
 	services.StartPublicAPICollector(db)
 	services.StartHybridCollector(db)

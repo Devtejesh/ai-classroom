@@ -123,6 +123,19 @@ func (h *AIJobHandler) Create(c *gin.Context) {
 		sha256.Sum256(hashInput),
 	)
 
+	if req.Kind == "notes" {
+		id, reused, err := h.createUniqueNotes(c.Request.Context(), uid, req, hash, string(raw))
+		if err == sql.ErrNoRows {
+			c.JSON(404, gin.H{"error": "session not found"})
+			return
+		}
+		if err != nil {
+			c.JSON(503, gin.H{"error": "Notes queue busy; retry shortly"})
+			return
+		}
+		c.JSON(202, gin.H{"id": id, "reused": reused})
+		return
+	}
 	var id int64
 
 	err := h.DB.QueryRowContext(

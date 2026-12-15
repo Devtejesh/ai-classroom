@@ -1231,7 +1231,7 @@ const filteredNotes = savedNotes.filter((note) =>
         throw new Error(data.error || "Unable to queue job");
       }
 
-      setChatNotice(`Job ${data.id} queued. Processing in background.`);
+      setChatNotice(data.reused ? `Notes job ${data.id} already exists. Open or manage it below.` : `Job ${data.id} queued. Processing in background.`);
 
       const jobsResponse = await fetch(`${API_URL}/learning/ai-jobs`, {
         headers: {
@@ -1251,6 +1251,25 @@ const filteredNotes = savedNotes.filter((note) =>
     } finally {
       setNotesLoading(false);
     }
+  }
+
+  async function controlAIJob(job: AIJob, action: "pause" | "resume" | "delete") {
+    if (!token) return;
+    if (action === "delete" && !window.confirm("Delete this job and its generated note, if any? You can generate it again later.")) return;
+    setNotesError("");
+    try {
+      const response = await fetch(`${API_URL}/learning/ai-jobs/${job.id}`, {
+        method: action === "delete" ? "DELETE" : "PATCH",
+        headers: {Authorization: `Bearer ${token}`, "Content-Type": "application/json"},
+        ...(action === "delete" ? {} : {body: JSON.stringify({action})}),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Unable to update job");
+      const jobsResponse = await fetch(`${API_URL}/learning/ai-jobs`, {headers:{Authorization:`Bearer ${token}`}});
+      if (jobsResponse.ok) setAIJobs((await jobsResponse.json()).jobs || []);
+      if (action === "delete") { if (job.note_id) setSavedNotes(previous=>previous.filter(note=>note.id!==job.note_id)); await fetchSavedNotes(); }
+      setChatNotice(action === "delete" ? "Job deleted. You can generate it again." : action === "pause" ? "Job paused." : "Job resumed.");
+    } catch (error) { setNotesError(error instanceof Error ? error.message : "Unable to update job"); }
   }
 
   async function generateLessonNotes() {
@@ -2729,6 +2748,12 @@ async function deleteSavedNote(note: SavedNote) {
                               completed — {progress}%
                             </p>
 
+                            <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"8px 0"}}>
+                              {(["queued","processing","waiting_for_quota"].includes(job.status)) && <button className="secondary-button" onClick={()=>void controlAIJob(job,"pause")}>Pause</button>}
+                              {job.status === "paused" && <button className="secondary-button" onClick={()=>void controlAIJob(job,"resume")}>Resume</button>}
+                              <button className="secondary-button" onClick={()=>void controlAIJob(job,"delete")}>Delete</button>
+                            </div>
+                            {job.status === "paused" && <p>Paused by you. Saved progress is retained.</p>}
                             {job.status === "queued" && (
                               <p>Waiting for the background worker.</p>
                             )}

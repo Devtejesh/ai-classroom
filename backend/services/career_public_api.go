@@ -4,7 +4,6 @@ import (
 	"ai-classroom/backend/monitoring"
 	"context"
 	"database/sql"
-	"fmt"
 	"log"
 	"net/http"
 	"time"
@@ -20,20 +19,30 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 	}
 
 	for _, source := range CareerSources() {
-		if source.ID != "mongodb" {
+		board := publicBoardToken(source.ID)
+		if board == "" {
+			continue
+		}
+		reserved, reserveErr := reservePublicBoard(ctx, db, source.ID)
+		if reserveErr != nil {
+			log.Printf("Career Hub: board reservation failed source=%s", source.ID)
+			continue
+		}
+		if !reserved {
 			continue
 		}
 
 		jobs, err := FetchGreenhouseJobs(
 			ctx,
 			client,
-			"https://boards-api.greenhouse.io/v1/boards/mongodb/jobs",
+			"https://boards-api.greenhouse.io/v1/boards/"+board+"/jobs?content=true",
 			source,
 			time.Now(),
 		)
 
 		if err != nil {
-			return fmt.Errorf("public API collection failed: %w", err)
+			log.Printf("Career Hub: board %s failed: %v", source.ID, err)
+			continue
 		}
 
 		if err := StoreCareerNotices(ctx, db, jobs); err != nil {

@@ -141,6 +141,8 @@ func SetupRoutes(
 				aiJobHandler.List,
 			)
 
+			learning.PATCH("/ai-jobs/:id", aiJobHandler.Control)
+			learning.DELETE("/ai-jobs/:id", aiJobHandler.Delete)
 			learning.GET(
 				"/ai-jobs/:id",
 				aiJobHandler.Get,

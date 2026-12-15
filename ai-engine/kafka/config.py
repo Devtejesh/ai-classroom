@@ -62,3 +62,19 @@ SCHEDULER_INTERVAL = 3
 DISPATCH_LEASE_SECONDS = 600
 
 MAX_RETRIES = 5
+
+# Cloud Kafka Authentication
+
+KAFKA_SECURITY_CONFIG = {}
+
+if os.getenv("KAFKA_SECURITY_PROTOCOL") == "SASL_SSL":
+    KAFKA_SECURITY_CONFIG = {
+        "security.protocol": "SASL_SSL",
+        "sasl.mechanism": os.environ["KAFKA_SASL_MECHANISM"],
+        "sasl.username": os.environ["KAFKA_SASL_USERNAME"],
+        "sasl.password": os.environ["KAFKA_SASL_PASSWORD"],
+        "ssl.ca.location": os.environ["KAFKA_SSL_CA_LOCATION"],
+    }
+
+PRODUCER_CONFIG.update(KAFKA_SECURITY_CONFIG)
+CONSUMER_CONFIG.update(KAFKA_SECURITY_CONFIG)
