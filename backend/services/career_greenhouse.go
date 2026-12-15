@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"strings"
@@ -107,7 +108,17 @@ func FetchGreenhouseJobs(
 		seen[link] = true
 		description, eligibility := jobContent(job.Content)
 
+		details := careerDetailsFromHTML(
+			html.UnescapeString(job.Content),
+			link,
+			source.Domain,
+		)
+
+		details.Location = job.Location.Name
+		details.Apply = link
+
 		notices = append(notices, CareerNotice{
+			Details:  &details,
 			URL:      link,
 			SourceID: source.ID,
 			Title:    title,

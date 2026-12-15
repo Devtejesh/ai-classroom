@@ -69,7 +69,14 @@ func expandedRelevant(category, title, link string) bool {
 		}
 		return false
 	}
-	if contains("result declared", "admit card", "answer key", "shortlisted", "merit list", "selected candidates", "interview schedule", "call letter", "final result", "provisional selection") {
+	if contains("result declared", "admit card", "answer key", "shortlisted", "merit list", "selected candidates", "interview schedule", "call letter", "final result", "provisional selection",
+		"gazette notification",
+		"amalgamation",
+		"empanelment of audit firms",
+		"online written test",
+		"examination schedule",
+		"examination timetable",
+		"exam city intimation") {
 		return false
 	}
 	switch category {

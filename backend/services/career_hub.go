@@ -79,14 +79,17 @@ func CareerSources() []CareerSource {
 }
 
 type CareerNotice struct {
-	URL         string    `json:"url"`
-	SourceID    string    `json:"source_id"`
-	Title       string    `json:"title"`
-	Description string    `json:"description"`
-	Eligibility string    `json:"eligibility"`
-	Deadline    string    `json:"deadline"`
-	HowToApply  string    `json:"how_to_apply"`
-	CheckedAt   time.Time `json:"checked_at"`
+	Details      *CareerDetailsV5 `json:"details,omitempty"`
+	DetailStatus string           `json:"detail_status,omitempty"`
+	FirstSeenAt  *time.Time       `json:"first_seen_at,omitempty"`
+	URL          string           `json:"url"`
+	SourceID     string           `json:"source_id"`
+	Title        string           `json:"title"`
+	Description  string           `json:"description"`
+	Eligibility  string           `json:"eligibility"`
+	Deadline     string           `json:"deadline"`
+	HowToApply   string           `json:"how_to_apply"`
+	CheckedAt    time.Time        `json:"checked_at"`
 }
 
 func careerClip(s string, n int) string {
@@ -147,7 +150,9 @@ func CareerNoticeFromHit(s CareerSource, h careerHit, now time.Time) (CareerNoti
 	if link == "" || title == "" || (strings.HasPrefix(s.ID, "intern-") && !internshipPosting(title, link)) {
 		return CareerNotice{}, false
 	}
-	return CareerNotice{URL: link, SourceID: s.ID, Title: title, Description: careerClip(h.Description, 700), Eligibility: careerField(h.Markdown, "eligibility", "qualification", "educational qualification"), Deadline: careerField(h.Markdown, "last date", "application deadline", "closing date"), HowToApply: careerField(h.Markdown, "how to apply", "application process"), CheckedAt: now.UTC()}, true
+	details := careerDetailsFromText(h.Markdown)
+
+	return CareerNotice{Details: &details, URL: link, SourceID: s.ID, Title: title, Description: careerClip(h.Description, 700), Eligibility: careerField(h.Markdown, "eligibility", "qualification", "educational qualification"), Deadline: careerField(h.Markdown, "last date", "application deadline", "closing date"), HowToApply: careerField(h.Markdown, "how to apply", "application process"), CheckedAt: now.UTC()}, true
 }
 
 type CareerCollector struct {
@@ -209,7 +214,7 @@ func (c *CareerCollector) Search(ctx context.Context, s CareerSource) ([]CareerN
 	items := []CareerNotice{}
 	seen := map[string]bool{}
 	for _, h := range out.Data.Web {
-		if n, ok := CareerNoticeFromHit(s, h, c.Now()); ok && !seen[n.URL] {
+		if n, ok := CareerNoticeFromHit(s, h, c.Now()); ok && !seen[n.URL] && careerV5DiscoveryAccept(s, n) {
 			seen[n.URL] = true
 			items = append(items, n)
 		}
@@ -250,6 +255,11 @@ func (c *CareerCollector) RunOnce(ctx context.Context) error {
 			continue
 		}
 		s := chooseCareerDiscovery(sources, int(now.Unix()/86400), c.Daily, slot)
+		if (int(now.Unix()/86400)+slot)%3 == 0 {
+			if fallback, ok := careerFallbackSource(ctx, c.DB, now, slot); ok {
+				s = fallback
+			}
+		}
 		items, e := c.Search(ctx, s)
 		if e != nil {
 			return e
@@ -258,6 +268,33 @@ func (c *CareerCollector) RunOnce(ctx context.Context) error {
 			_, e = c.DB.ExecContext(ctx, `INSERT INTO career_hub_notices(url,source_id,title,description,eligibility,deadline,how_to_apply,checked_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(url) DO UPDATE SET source_id=EXCLUDED.source_id,title=EXCLUDED.title,description=EXCLUDED.description,eligibility=EXCLUDED.eligibility,deadline=EXCLUDED.deadline,how_to_apply=EXCLUDED.how_to_apply,checked_at=EXCLUDED.checked_at`, n.URL, n.SourceID, n.Title, n.Description, n.Eligibility, n.Deadline, n.HowToApply, n.CheckedAt)
 			if e != nil {
 				return e
+			}
+
+			if n.Details != nil && n.Details.Description != "" {
+				raw, err := json.Marshal(n.Details)
+				if err != nil {
+					return err
+				}
+
+				_, e = c.DB.ExecContext(ctx, `
+                    INSERT INTO career_notice_details_v5
+                    (url, details, status, checked_at)
+                    VALUES ($1, $2::jsonb, 'collected', NOW())
+                    ON CONFLICT(url) DO UPDATE SET
+                    details = career_notice_details_v5.details ||
+                    COALESCE(
+                        (SELECT jsonb_object_agg(key, value)
+                         FROM jsonb_each(EXCLUDED.details)
+                         WHERE value <> '""'::jsonb
+                           AND value <> 'null'::jsonb),
+                        '{}'::jsonb
+                    ),
+                    status = 'collected'
+                `, n.URL, string(raw))
+
+				if e != nil {
+					return e
+				}
 			}
 		}
 		log.Printf("Career Hub: source=%s notices=%d", s.ID, len(items))
@@ -291,7 +328,7 @@ func ListCareerNotices(ctx context.Context, db *sql.DB) ([]CareerNotice, error) 
 	ctx, span := monitoring.StartSpan(ctx, "Career.ListNotices")
 	defer span.End()
 
-	rows, e := db.QueryContext(ctx, `SELECT url,source_id,title,description,eligibility,deadline,how_to_apply,checked_at FROM career_hub_notices WHERE checked_at > NOW()-INTERVAL '14 days' ORDER BY checked_at DESC LIMIT 2000`)
+	rows, e := db.QueryContext(ctx, `SELECT n.url,n.source_id,n.title,n.description,n.eligibility,n.deadline,n.how_to_apply,n.checked_at,n.first_seen_at,COALESCE(d.details,'{}'::jsonb),COALESCE(d.status,'') FROM career_hub_notices n LEFT JOIN career_notice_details_v5 d ON d.url=n.url WHERE n.checked_at > NOW()-INTERVAL '14 days' ORDER BY n.first_seen_at DESC NULLS LAST,n.checked_at DESC LIMIT 5000`)
 	if e != nil {
 		return nil, e
 	}
@@ -299,9 +336,12 @@ func ListCareerNotices(ctx context.Context, db *sql.DB) ([]CareerNotice, error) 
 	out := []CareerNotice{}
 	for rows.Next() {
 		var n CareerNotice
-		if e = rows.Scan(&n.URL, &n.SourceID, &n.Title, &n.Description, &n.Eligibility, &n.Deadline, &n.HowToApply, &n.CheckedAt); e != nil {
+		var first sql.NullTime
+		var raw []byte
+		if e = rows.Scan(&n.URL, &n.SourceID, &n.Title, &n.Description, &n.Eligibility, &n.Deadline, &n.HowToApply, &n.CheckedAt, &first, &raw, &n.DetailStatus); e != nil {
 			return nil, e
 		}
+		attachCareerDetails(&n, first, raw)
 		out = append(out, n)
 	}
 	return out, rows.Err()

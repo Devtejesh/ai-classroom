@@ -51,7 +51,7 @@ func reservePublicBoard(ctx context.Context, db *sql.DB, id string) (bool, error
 	for i, b := range publicCareerBoards() {
 		if b.ID == id {
 			now := time.Now().UTC()
-			slot := 2000 + i*4 + now.Hour()/6
+			slot := 3000 + i*4 + now.Hour()/6
 			r, e := db.ExecContext(ctx, `INSERT INTO career_hub_scan_days(day,slot) VALUES($1,$2) ON CONFLICT DO NOTHING`, now.Format("2006-01-02"), slot)
 			if e != nil {
 				return false, e

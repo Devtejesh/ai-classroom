@@ -45,8 +45,21 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 			continue
 		}
 
-		if err := StoreCareerNotices(ctx, db, jobs); err != nil {
-			return err
+		storeCtx, storeCancel := context.WithTimeout(ctx, 90*time.Second)
+		storeErr := StoreCareerNotices(storeCtx, db, jobs)
+		if storeErr != nil && storeCtx.Err() == nil {
+			select {
+			case <-storeCtx.Done():
+			case <-time.After(2 * time.Second):
+				storeErr = StoreCareerNotices(storeCtx, db, jobs)
+			}
+		}
+		storeCancel()
+
+		if err := storeErr; err != nil {
+			log.Printf("Career Hub: storage failed source=%s error=%v",
+				source.ID, err)
+			continue
 		}
 
 		log.Printf(
@@ -61,12 +74,12 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 
 func StartPublicAPICollector(db *sql.DB) {
 	go func() {
-		ticker := time.NewTicker(6 * time.Hour)
+		ticker := time.NewTicker(15 * time.Minute)
 		defer ticker.Stop()
 
 		for {
 			ctx, cancel := context.WithTimeout(
-				context.Background(), 2*time.Minute,
+				context.Background(), 10*time.Minute,
 			)
 
 			if err := CollectPublicAPIJobs(ctx, db); err != nil {

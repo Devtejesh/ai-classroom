@@ -25,4 +25,5 @@ func RegisterCareerHubRoutes(group *gin.RouterGroup, db *sql.DB) {
 	services.StartCareerCollector(db)
 	services.StartPublicAPICollector(db)
 	services.StartHybridCollector(db)
+	services.StartCareerDetailsV5(db)
 }

@@ -262,7 +262,7 @@ func ListPersonalJobs(ctx context.Context, db *sql.DB, p JobPreferences) ([]Pers
 	for _, s := range CareerSources() {
 		sources[s.ID] = s
 	}
-	rows, e := db.QueryContext(ctx, `SELECT url,source_id,title,description,eligibility,deadline,how_to_apply,checked_at,first_seen_at FROM career_hub_notices WHERE checked_at > NOW()-INTERVAL '14 days' ORDER BY checked_at DESC LIMIT 5000`)
+	rows, e := db.QueryContext(ctx, `SELECT n.url,n.source_id,n.title,n.description,n.eligibility,n.deadline,n.how_to_apply,n.checked_at,n.first_seen_at,COALESCE(d.details,'{}'::jsonb),COALESCE(d.status,'') FROM career_hub_notices n LEFT JOIN career_notice_details_v5 d ON d.url=n.url WHERE n.checked_at > NOW()-INTERVAL '14 days' ORDER BY n.checked_at DESC LIMIT 5000`)
 	if e != nil {
 		return nil, e
 	}
@@ -270,8 +270,13 @@ func ListPersonalJobs(ctx context.Context, db *sql.DB, p JobPreferences) ([]Pers
 	for rows.Next() {
 		var n CareerNotice
 		var first sql.NullTime
-		if e = rows.Scan(&n.URL, &n.SourceID, &n.Title, &n.Description, &n.Eligibility, &n.Deadline, &n.HowToApply, &n.CheckedAt, &first); e != nil {
+		var raw []byte
+		if e = rows.Scan(&n.URL, &n.SourceID, &n.Title, &n.Description, &n.Eligibility, &n.Deadline, &n.HowToApply, &n.CheckedAt, &first, &raw, &n.DetailStatus); e != nil {
 			return nil, e
+		}
+		attachCareerDetails(&n, first, raw)
+		if n.Details != nil && n.Details.End != "" && n.Details.End < time.Now().Add(330*time.Minute).Format("2006-01-02") {
+			continue
 		}
 		s, ok := sources[n.SourceID]
 		if !ok {
