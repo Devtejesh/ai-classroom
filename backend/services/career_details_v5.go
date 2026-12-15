@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"log"
 	"net/http"
@@ -166,6 +167,7 @@ func careerDetailsFromText(text string) CareerDetailsV5 {
 	text = normalizeCareerDetailText(text)
 	d := CareerDetailsV5{Start: dateField(text, "application start date", "start date of application", "opening date", "online registration starts", "commencement of online application", "starting date for online application"), End: dateField(text, "application deadline", "application last date", "last date for online application", "last date for submission", "last date to apply", "last date of application", "closing date"), Posted: dateField(text, "date posted", "posted date", "posting date"), Qualification: detailField(text, "educational qualification", "minimum qualification", "qualification", "education requirements"), Experience: detailField(text, "required experience", "minimum experience", "work experience", "experience"), Salary: detailField(text, "salary", "stipend", "pay scale", "remuneration", "monthly pay", "compensation"), Location: detailField(text, "job location", "location", "place of posting"), Vacancies: detailField(text, "total vacancies", "number of vacancies", "vacancies"), Age: detailField(text, "age limit", "maximum age"), Fee: detailField(text, "application fee", "examination fee"), Duration: detailField(text, "internship duration", "duration"), Description: careerClip(strings.Join(strings.Fields(text), " "), 2500)}
 	careerDateFallback(text, &d)
+	careerExtraFieldsV52(text, &d)
 	return d
 }
 
@@ -239,6 +241,7 @@ func careerDetailsFromHTML(raw, link, domain string) CareerDetailsV5 {
 		if j == nil {
 			continue
 		}
+		careerStructuredFieldsV52(j, &d)
 		if s := detailString(j["datePosted"]); len(s) >= 10 {
 			d.Posted = normalizeCareerDate(s[:10])
 		}
@@ -465,6 +468,15 @@ LIMIT 10`)
 	return nil
 }
 func mergeCareerDetails(d *CareerDetailsV5, p CareerDetailsV5) {
+	if d.Location == "" {
+		d.Location = p.Location
+	}
+	if d.Posted == "" {
+		d.Posted = p.Posted
+	}
+	if d.Apply == "" {
+		d.Apply = p.Apply
+	}
 	if d.Start == "" {
 		d.Start = p.Start
 	}
@@ -556,5 +568,228 @@ func careerV5DiscoveryAccept(s CareerSource, n CareerNotice) bool {
 		return expandedRelevant(s.Category, n.Title, n.URL)
 	default:
 		return n.URL != s.URL
+	}
+}
+
+func careerExtraFieldsV52(text string, d *CareerDetailsV5) {
+	if d.Start == "" {
+		d.Start = dateField(text,
+			"date of commencement of application",
+			"starting date of application",
+			"start date for online registration",
+			"opening date for online registration",
+			"online application start date",
+			"opening date of online application",
+		)
+	}
+
+	if d.End == "" {
+		d.End = dateField(text,
+			"last date for receipt of applications",
+			"closing date of online application",
+			"last date for submission of online application",
+			"last date of online registration",
+			"end date for online registration",
+			"online application closing date",
+			"last date for registration",
+		)
+	}
+
+	if d.Posted == "" {
+		d.Posted = dateField(text,
+			"publication date",
+			"date of publication",
+			"advertisement date",
+			"notification date",
+		)
+	}
+
+	section := func(labels ...string) string {
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			heading := strings.Trim(
+				strings.ToLower(strings.TrimSpace(line)),
+				": ",
+			)
+
+			for _, label := range labels {
+				if heading != label {
+					continue
+				}
+
+				for k := i + 1; k < len(lines) && k <= i+3; k++ {
+					value := strings.TrimSpace(lines[k])
+					if value == "" {
+						continue
+					}
+					if strings.HasSuffix(value, ":") {
+						break
+					}
+					return careerClip(value, 500)
+				}
+			}
+		}
+		return ""
+	}
+
+	if d.Qualification == "" {
+		d.Qualification = section(
+			"qualifications",
+			"minimum qualifications",
+			"required qualifications",
+			"educational qualification",
+			"education requirements",
+		)
+	}
+
+	if d.Experience == "" {
+		d.Experience = section(
+			"experience",
+			"work experience",
+			"required experience",
+			"experience requirements",
+		)
+	}
+
+	if d.Salary == "" {
+		d.Salary = section(
+			"salary", "compensation", "pay scale",
+			"stipend", "remuneration",
+		)
+	}
+
+	if d.Location == "" {
+		d.Location = section(
+			"location", "job location", "place of posting",
+		)
+	}
+
+	if d.Vacancies == "" {
+		d.Vacancies = detailField(text,
+			"number of posts", "total posts",
+			"no. of vacancies",
+		)
+	}
+}
+
+func careerStructuredFieldsV52(j map[string]any, d *CareerDetailsV5) {
+	clean := func(v any) string {
+		return careerClip(
+			hybridText(html.UnescapeString(detailString(v))), 500,
+		)
+	}
+
+	obj := func(v any) map[string]any {
+		m, _ := v.(map[string]any)
+		return m
+	}
+
+	number := func(v any) string {
+		switch x := v.(type) {
+		case float64:
+			return fmt.Sprintf("%g", x)
+		case string:
+			return strings.TrimSpace(x)
+		}
+		return ""
+	}
+
+	if description := clean(j["qualifications"]); description != "" {
+		d.Qualification = description
+	}
+
+	if d.Qualification == "" {
+		education := obj(j["educationRequirements"])
+		if education != nil {
+			d.Qualification = clean(education["credentialCategory"])
+		}
+	}
+
+	if d.Experience == "" {
+		experience := obj(j["experienceRequirements"])
+		if experience != nil {
+			months := number(experience["monthsOfExperience"])
+			if months != "" {
+				d.Experience = months + " months"
+			}
+		}
+	}
+
+	locations := []string{}
+
+	addLocation := func(v any) {
+		place := obj(v)
+		address := obj(place["address"])
+
+		if address == nil {
+			if a := clean(place["address"]); a != "" {
+				locations = append(locations, a)
+			}
+			return
+		}
+
+		parts := []string{}
+		for _, key := range []string{
+			"addressLocality", "addressRegion", "addressCountry",
+		} {
+			value := clean(address[key])
+			if value == "" && key == "addressCountry" {
+				value = clean(obj(address[key])["name"])
+			}
+			if value != "" {
+				parts = append(parts, value)
+			}
+		}
+
+		if len(parts) > 0 {
+			locations = append(locations, strings.Join(parts, ", "))
+		}
+	}
+
+	switch location := j["jobLocation"].(type) {
+	case []any:
+		for _, value := range location {
+			addLocation(value)
+		}
+	case map[string]any:
+		addLocation(location)
+	}
+
+	if len(locations) > 0 {
+		d.Location = careerClip(strings.Join(locations, " | "), 500)
+	} else if d.Location == "" &&
+		detailString(j["jobLocationType"]) == "TELECOMMUTE" {
+		d.Location = "Remote"
+	}
+
+	salary := obj(j["baseSalary"])
+	if salary != nil {
+		currency := clean(salary["currency"])
+		value := obj(salary["value"])
+
+		amount := number(salary["value"])
+		unit := ""
+
+		if value != nil {
+			amount = number(value["value"])
+			min := number(value["minValue"])
+			max := number(value["maxValue"])
+			unit = clean(value["unitText"])
+
+			if amount == "" && min != "" && max != "" {
+				amount = min + " - " + max
+			}
+		}
+
+		if amount != "" {
+			d.Salary = strings.TrimSpace(currency + " " + amount)
+			if unit != "" {
+				d.Salary += " / " + strings.ToLower(unit)
+			}
+		}
+	}
+
+	if d.Vacancies == "" {
+		d.Vacancies = number(j["totalJobOpenings"])
 	}
 }

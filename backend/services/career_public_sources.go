@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log"
 	"strings"
 	"time"
 )
@@ -80,4 +81,86 @@ func firecrawlDiscoveryEligible(s CareerSource) bool {
 		return !isDirectCareerSource(s.ID)
 	}
 	return false
+}
+
+// Reserve a normal board scan or a bounded Capco recovery scan.
+// Keep the exact reservation identity for safe failure recovery.
+func reserveCareerBoardV52(
+	ctx context.Context, db *sql.DB, id string,
+) (bool, func(), error) {
+	noop := func() {}
+
+	for i, board := range publicCareerBoards() {
+		if board.ID != id {
+			continue
+		}
+
+		now := time.Now().UTC()
+		day := now.Format("2006-01-02")
+		slots := []int{3000 + i*4 + now.Hour()/6}
+
+		if id == "capco-gh" {
+			var missing int
+			err := db.QueryRowContext(ctx, `
+                SELECT COUNT(*)
+                FROM career_hub_notices n
+                LEFT JOIN career_notice_details_v5 d
+                    ON n.url=d.url
+                WHERE n.source_id=$1
+                AND COALESCE(d.details->>'location','')=''
+            `, id).Scan(&missing)
+
+			if err != nil {
+				return false, noop, err
+			}
+
+			if missing > 20 {
+				slots = append(slots, 5000+i)
+			}
+		}
+
+		for _, slot := range slots {
+			r, err := db.ExecContext(ctx, `
+                INSERT INTO career_hub_scan_days(day,slot)
+                VALUES($1,$2)
+                ON CONFLICT DO NOTHING
+            `, day, slot)
+
+			if err != nil {
+				return false, noop, err
+			}
+
+			count, err := r.RowsAffected()
+			if err != nil {
+				return false, noop, err
+			}
+
+			if count == 1 {
+				reservedSlot := slot
+				release := func() {
+					cleanup, cancel := context.WithTimeout(
+						context.Background(), 5*time.Second,
+					)
+					defer cancel()
+
+					_, err := db.ExecContext(cleanup, `
+                        DELETE FROM career_hub_scan_days
+                        WHERE day=$1 AND slot=$2
+                    `, day, reservedSlot)
+
+					if err != nil {
+						log.Printf(
+							"Career Hub: reservation recovery failed source=%s error=%v",
+							id, err,
+						)
+					}
+				}
+				return true, release, nil
+			}
+		}
+
+		return false, noop, nil
+	}
+
+	return false, noop, fmt.Errorf("unknown board")
 }

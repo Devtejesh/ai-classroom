@@ -23,7 +23,7 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 		if board == "" {
 			continue
 		}
-		reserved, reserveErr := reservePublicBoard(ctx, db, source.ID)
+		reserved, release, reserveErr := reserveCareerBoardV52(ctx, db, source.ID)
 		if reserveErr != nil {
 			log.Printf("Career Hub: board reservation failed source=%s", source.ID)
 			continue
@@ -41,6 +41,7 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 		)
 
 		if err != nil {
+			release()
 			log.Printf("Career Hub: board %s failed: %v", source.ID, err)
 			continue
 		}
@@ -57,8 +58,8 @@ func CollectPublicAPIJobs(ctx context.Context, db *sql.DB) error {
 		storeCancel()
 
 		if err := storeErr; err != nil {
-			log.Printf("Career Hub: storage failed source=%s error=%v",
-				source.ID, err)
+			release()
+			log.Printf("Career Hub: storage failed source=%s error=%v", source.ID, err)
 			continue
 		}
 
