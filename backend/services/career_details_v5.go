@@ -19,6 +19,7 @@ import (
 
 // Details are source excerpts, not generated claims. An empty field means unknown.
 type CareerDetailsV5 struct {
+	SourceText    string `json:"ai_source_text,omitempty"`
 	Start         string `json:"application_start"`
 	End           string `json:"application_end"`
 	Posted        string `json:"posted_at"`
@@ -168,6 +169,8 @@ func careerDetailsFromText(text string) CareerDetailsV5 {
 	d := CareerDetailsV5{Start: dateField(text, "application start date", "start date of application", "opening date", "online registration starts", "commencement of online application", "starting date for online application"), End: dateField(text, "application deadline", "application last date", "last date for online application", "last date for submission", "last date to apply", "last date of application", "closing date"), Posted: dateField(text, "date posted", "posted date", "posting date"), Qualification: detailField(text, "educational qualification", "minimum qualification", "qualification", "education requirements"), Experience: detailField(text, "required experience", "minimum experience", "work experience", "experience"), Salary: detailField(text, "salary", "stipend", "pay scale", "remuneration", "monthly pay", "compensation"), Location: detailField(text, "job location", "location", "place of posting"), Vacancies: detailField(text, "total vacancies", "number of vacancies", "vacancies"), Age: detailField(text, "age limit", "maximum age"), Fee: detailField(text, "application fee", "examination fee"), Duration: detailField(text, "internship duration", "duration"), Description: careerClip(strings.Join(strings.Fields(text), " "), 2500)}
 	careerDateFallback(text, &d)
 	careerExtraFieldsV52(text, &d)
+	d.SourceText = careerV6Source(text)
+	careerV6ApplyRules(text, &d)
 	return d
 }
 
@@ -250,6 +253,7 @@ func careerDetailsFromHTML(raw, link, domain string) CareerDetailsV5 {
 		}
 		if s := detailString(j["description"]); s != "" {
 			d.Description = careerClip(hybridText(s), 2500)
+			d.SourceText = careerV6Source(hybridText(s) + " " + d.SourceText)
 		}
 		if s := detailString(j["qualifications"]); s != "" {
 			d.Qualification = careerClip(hybridText(s), 500)
@@ -468,6 +472,9 @@ LIMIT 10`)
 	return nil
 }
 func mergeCareerDetails(d *CareerDetailsV5, p CareerDetailsV5) {
+	if p.SourceText != "" {
+		d.SourceText = careerV6Source(p.SourceText + " " + d.SourceText)
+	}
 	if d.Location == "" {
 		d.Location = p.Location
 	}
@@ -513,6 +520,7 @@ func attachCareerDetails(n *CareerNotice, first sql.NullTime, raw []byte) {
 	}
 	var d CareerDetailsV5
 	if json.Unmarshal(raw, &d) == nil {
+		d.SourceText = "" // Internal extraction input, not API payload.
 		n.Details = &d
 		if d.Experience != "" {
 			n.Eligibility = careerClip(n.Eligibility+" | Experience: "+d.Experience, 2200)

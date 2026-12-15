@@ -328,7 +328,7 @@ func ListCareerNotices(ctx context.Context, db *sql.DB) ([]CareerNotice, error) 
 	ctx, span := monitoring.StartSpan(ctx, "Career.ListNotices")
 	defer span.End()
 
-	rows, e := db.QueryContext(ctx, `SELECT n.url,n.source_id,n.title,n.description,n.eligibility,n.deadline,n.how_to_apply,n.checked_at,n.first_seen_at,COALESCE(d.details,'{}'::jsonb),COALESCE(d.status,'') FROM career_hub_notices n LEFT JOIN career_notice_details_v5 d ON d.url=n.url WHERE n.checked_at > NOW()-INTERVAL '14 days' ORDER BY n.first_seen_at DESC NULLS LAST,n.checked_at DESC LIMIT 5000`)
+	rows, e := db.QueryContext(ctx, `SELECT n.url,n.source_id,n.title,n.description,n.eligibility,n.deadline,n.how_to_apply,n.checked_at,n.first_seen_at,(COALESCE(d.details,'{}'::jsonb)-'ai_source_text'-'v6_evidence'),COALESCE(d.status,'') FROM career_hub_notices n LEFT JOIN career_notice_details_v5 d ON d.url=n.url WHERE n.checked_at > NOW()-INTERVAL '14 days' ORDER BY n.first_seen_at DESC NULLS LAST,n.checked_at DESC LIMIT 5000`)
 	if e != nil {
 		return nil, e
 	}
