@@ -17,7 +17,7 @@ var jobExperienceLine = regexp.MustCompile(`(?i)\b(?:experience|freshers?|gradua
 
 // Preserve actual excerpts, not generated eligibility claims.
 func jobContent(raw string) (string, string) {
-	raw = html.UnescapeString(raw)
+	raw = v74Clean(html.UnescapeString(raw))
 	raw = jobHidden.ReplaceAllString(raw, " ")
 	raw = jobBreak.ReplaceAllString(raw, "\n")
 	text := hybridText(raw)

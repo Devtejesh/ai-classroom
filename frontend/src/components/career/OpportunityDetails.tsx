@@ -6,18 +6,52 @@ export const todayISO=()=>{const p=new Intl.DateTimeFormat("en-GB",{timeZone:"As
 export function deadlineDay(n:Opportunity){const d=n.details?.application_end;return d&&/^\d{4}-\d{2}-\d{2}$/.test(d)?d:"";}
 export function isUpcoming(n:Opportunity){
     const start=n.details?.application_start;
-    return !!start && /^\\d{4}-\\d{2}-\\d{2}$/.test(start)
+    return !!start && /^\d{4}-\d{2}-\d{2}$/.test(start)
       && start>todayISO();
 }
 export function isExpired(n:Opportunity){const d=deadlineDay(n);return !!d&&d<todayISO();}
 export function isClosing(n:Opportunity){const d=deadlineDay(n);if(!d||isExpired(n))return false;const days=(Date.parse(d)-Date.parse(todayISO()))/86400000;return !isUpcoming(n)&&days>=0&&days<=7;}
 export function isNew(n:Opportunity){const d=n.first_seen_at;return !!d&&Number.isFinite(Date.parse(d))&&Date.now()-Date.parse(d)<86400000&&Date.parse(d)<=Date.now();}
-export function OpportunityDetails({notice:n}:{notice:Opportunity}){const d=n.details||{};const pdf=safe(d.pdf_url)||(safe(n.url)&&/\.pdf(?:$|[?#])/i.test(n.url)?safe(n.url):"");const apply=safe(d.apply_url);const original=safe(n.url);const fields=[['Application start',d.application_start],['Application deadline',d.application_end||n.deadline],['Published date',d.posted_at],['Experience',d.experience],['Qualification',d.qualification],['Salary / stipend / funding',d.salary],['Location',d.location],['Vacancies',d.vacancies],['Age limit',d.age_limit],['Application fee',d.fee],['Duration',d.duration]];
- return <div className="op-details"><div className="op-flags">{isUpcoming(n)&&!isExpired(n)&&
-        <span>Applications opening soon</span>}
-        {isNew(n)&&<span>New to portal</span>}{isClosing(n)&&<span>Closing within 7 days</span>}{isExpired(n)&&<span>Deadline passed</span>}</div><dl>{fields.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||(n.detail_status==="unavailable"
-        ?"Source inaccessible"
-        :!n.detail_status
-        ?"Collection pending"
-        :"Not confirmed from source")}</dd></div>)}</dl>{n.eligibility&&<details><summary>Eligibility — source excerpt</summary><p>{n.eligibility}</p></details>}{d.detail_excerpt&&<details><summary>Read source details</summary><p>{d.detail_excerpt}</p></details>}<small>{n.detail_status==="unavailable"?"Detail page inaccessible at last attempt; verify on official source.":!n.detail_status?"Detail collection pending.":"Details extracted from source; verify before applying."}</small><div className="op-links">{pdf&&<a href={pdf} target="_blank" rel="noopener noreferrer">Official notification PDF ↗</a>}{apply&&apply!==original&&<a href={apply} target="_blank" rel="noopener noreferrer">Official application link ↗</a>}{original&&original!==pdf&&<a href={original} target="_blank" rel="noopener noreferrer">Official posting / apply ↗</a>}{!apply&&pdf&&<small>Apply link not captured; see notification instructions.</small>}</div></div>;
+// V7.4: source-based, concise cards shared by every Career Hub category.
+export function cleanCareerValue(value?: string | null): string {
+ if (!value) return "";
+ const s=value.trim();
+ if (!s || /<\s*\/?[a-z][^>]*>|&(?:amp;)*lt;|\b(?:onclick|aria-label|tabindex|data-toggle|class)\s*=|navigation menu|skip to main content|screen reader access|accessibility options|innerpagebanners|asset publisher/i.test(s)) return "";
+ return s.replace(/\s+/g," ").trim();
+}
+function dateLabel(value?:string){
+ const s=cleanCareerValue(value);
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
+ const t=new Date(s+"T00:00:00Z");
+ return Number.isFinite(t.getTime())?t.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"}):"";
+}
+export function OpportunityDetails({notice:n}:{notice:Opportunity}){
+ const d=n.details||{};
+ const original=safe(n.url);
+ const pdf=safe(d.pdf_url)||(original&&/\.pdf(?:$|[?#])/i.test(original)?original:"");
+ const apply=safe(d.apply_url);
+ const fields:[string,string|undefined,boolean][]=[
+  ["Total vacancies",d.vacancies,false],
+  ["Application start",dateLabel(d.application_start),false],
+  ["Last date to apply",dateLabel(d.application_end)||dateLabel(n.deadline),true],
+  ["Qualification / eligibility",d.qualification,true],
+  ["Age limit",d.age_limit,false],
+  ["Experience",d.experience,false],
+  ["Salary / stipend / funding",d.salary,false],
+  ["Location",d.location,false],
+  ["Duration",d.duration,false],
+  ["Application fee",d.fee,false]
+ ];
+ const eligibility=cleanCareerValue(n.eligibility);
+ const qualification=cleanCareerValue(d.qualification);
+ return <div className="op-details op-v74">
+  <div className="op-flags">{isUpcoming(n)&&!isExpired(n)&&<span>Applications opening soon</span>}{isNew(n)&&<span>New to portal</span>}{isClosing(n)&&<span>Closing within 7 days</span>}{isExpired(n)&&<span>Deadline passed</span>}</div>
+  <dl>{fields.filter(([,v,required])=>required||cleanCareerValue(v)).map(([label,v])=><div key={label}><dt>{label}</dt><dd>{cleanCareerValue(v)||(label==="Qualification / eligibility"&&eligibility?eligibility.slice(0,400):"Not specified")}</dd></div>)}</dl>
+  {eligibility&&qualification&&!eligibility.includes(qualification)&&<div className="op-v74-eligibility"><strong>Eligibility</strong><p>{eligibility.slice(0,400)}</p></div>}
+  <div className="op-links">
+   {apply&&!/\.pdf(?:$|[?#])/i.test(apply)&&!isExpired(n)&&<a href={apply} target="_blank" rel="noopener noreferrer">Apply Now ↗</a>}
+   {pdf&&<a href={pdf} target="_blank" rel="noopener noreferrer">Official Notification ↗</a>}
+   {original&&original!==pdf&&original!==apply&&<a href={original} target="_blank" rel="noopener noreferrer">View Official Posting ↗</a>}
+  </div>
+ </div>;
 }

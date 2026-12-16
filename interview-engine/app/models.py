@@ -5,6 +5,7 @@ from uuid import uuid4
 
 
 class JobRole(str, Enum):
+    CUSTOM = "custom"
     AI_ENGINEER = "ai_engineer"
     GO_BACKEND = "go_backend_engineer"
     JAVA_FULLSTACK = "java_fullstack_engineer"
@@ -42,8 +43,16 @@ class InterviewConfig:
     difficulty: Difficulty = Difficulty.EASY
 
     max_questions: int = 5
+    custom_role: str = ""
+    round: str = "technical"
+    company: str = ""
+    resume_text: str = ""
 
     def __post_init__(self):
+        if self.round not in ("screening", "technical", "hr") or len(self.resume_text)>6000 or len(self.custom_role)>100 or len(self.company)>100:
+            raise ValueError("Invalid interview context")
+        if self.role == JobRole.CUSTOM and not self.custom_role.strip():
+            raise ValueError("Custom role required")
         if not 1 <= self.max_questions <= 30:
             raise ValueError("Invalid question limit")
 

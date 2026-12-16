@@ -2,6 +2,7 @@ package routes
 
 import (
 	"database/sql"
+	"os"
 
 	"ai-classroom/backend/handlers"
 	"ai-classroom/backend/middleware"
@@ -45,11 +46,15 @@ func SetupRoutes(
 	// Authenticated group study rooms; separate from the AI and avatar services.
 	handlers.RegisterWatchPartyRoutes(api.Group("/watch-party", middleware.AuthMiddleware(jwtService, db)), db)
 	handlers.RegisterCareerHubRoutes(api.Group("/career-hub", middleware.AuthMiddleware(jwtService, db)), db)
+	if os.Getenv("BANKING_ARENA_ENABLED") == "true" {
+		handlers.RegisterBankingArenaRoutes(api.Group("/banking", middleware.AuthMiddleware(jwtService, db)), db)
+	}
 
 	// Voice sessions share the existing authenticated user identity.
 	avatarHandler := handlers.NewAvatarHandler(db)
 	avatar := api.Group("/avatar", middleware.AuthMiddleware(jwtService, db))
 	avatar.POST("/sessions", avatarHandler.Create)
+	avatar.POST("/resume", avatarHandler.ExtractResumeV8)
 	avatar.GET("/sessions", avatarHandler.List)
 	avatar.GET("/sessions/:id", avatarHandler.Get)
 	avatar.PATCH("/sessions/:id/context", avatarHandler.UpdateTimestamp)

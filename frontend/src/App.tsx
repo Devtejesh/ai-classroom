@@ -7,6 +7,7 @@ import { InterviewWorkspace } from "./components/avatar/InterviewWorkspace";
 import { LessonVideo } from "./components/avatar/LessonVideo";
 import { YouTubeDiscovery } from "./components/youtube/YouTubeDiscovery";
 import { WatchParty } from "./components/watchparty/WatchParty";
+import { BankingArena } from "./components/banking/BankingArena";
 import { CareerHub, isCareerSection } from "./components/career/CareerHub";
 import type { CareerSection } from "./components/career/CareerHub";
 import "./components/career/sidebar.css";
@@ -32,7 +33,7 @@ const AI_ENGINE_URL =
 
 type AuthMode = "login" | "register";
 
-type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview" | "Watch Party" | CareerSection;
+type Page = "Home" | "My Learning" | "Library" | "Analytics" | "Settings" | "Mock Interview" | "Watch Party" | "Banking Arena" | CareerSection;
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -1625,6 +1626,7 @@ async function deleteSavedNote(note: SavedNote) {
     { label: "Library", icon: "📚" },
     { label: "Watch Party", icon: "🎬" },
     { label: "Career Opportunities", icon: "💼" },
+    ...(import.meta.env.VITE_BANKING_ARENA_ENABLED === "true" ? [{ label: "Banking Arena" as const, icon: "🏦" }] : []),
     { label: "Scholarships", icon: "🎓" },
     { label: "Apprenticeships", icon: "🛠" },
     { label: "Government Jobs", icon: "🏛" },
@@ -2660,8 +2662,10 @@ async function deleteSavedNote(note: SavedNote) {
                 <WatchParty apiBase={API_URL} token={token} />
               )}
 
+              {page === "Banking Arena" && <BankingArena apiBase={API_URL} token={token} />}
+
               {isCareerSection(page) && (
-                <CareerHub key={page} apiBase={API_URL} token={token} section={page} />
+                <div className="bank-career-reading"><CareerHub key={page} apiBase={API_URL} token={token} section={page} /></div>
               )}
 
               {page === "My Learning" && (

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "original-example-ibps-po-prelims-001",
+    "exam": "IBPS PO",
+    "stage": "Prelims",
+    "level": "Exam level",
+    "duration": 60,
+    "kind": "original",
+    "source": "Original author-created demonstration question; not a PYQ or calibrated exam-level assessment",
+    "rights": "Original sample supplied for use in this project",
+    "reviewer": "Arithmetic verified in authored example; owner must review before publication",
+    "questions": [
+      {
+        "id": "example-1",
+        "section": "Quantitative Aptitude",
+        "concept": "Percentages",
+        "text": "A deposit of ₹8,000 grows by 5%. What is the new amount?",
+        "options": ["₹8,050", "₹8,400", "₹8,500", "₹8,800"],
+        "correct": 1,
+        "explanation": "Increase = 8000 × 5 / 100 = 400. New amount = 8000 + 400 = 8400."
+      }
+    ]
+  }
+]

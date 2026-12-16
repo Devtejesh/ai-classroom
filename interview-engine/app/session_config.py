@@ -61,7 +61,9 @@ class BackendSession:
             raise ValueError("Not an interview session")
         c = self.context
         return InterviewConfig(role=JobRole(c["role"]), experience=ExperienceLevel(c["experience"]),
-                               difficulty=Difficulty(c["difficulty"]), max_questions=c["max_questions"])
+                               difficulty=Difficulty(c["difficulty"]), max_questions=c["max_questions"],
+                               custom_role=c.get("custom_role", ""), round=c.get("round") or "technical",
+                               company=c.get("company", ""), resume_text=c.get("resume_text", ""))
 
     async def status(self):
         data = await self.request("GET")

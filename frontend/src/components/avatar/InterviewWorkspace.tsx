@@ -2,54 +2,23 @@ import { useEffect, useState } from 'react';
 import { AvatarRoom, ReportCard } from './AvatarRoom';
 import { endAvatarSession, listAvatarSessions } from './avatarApi';
 import type { InterviewPreferences, SessionStatus } from './avatarApi';
-
-const roles = [
-  ['go_backend_engineer', 'Go Backend Engineer'], ['python_backend_engineer', 'Python Backend Engineer'],
-  ['java_fullstack_engineer', 'Java Full Stack Engineer'], ['ai_engineer', 'AI Engineer'],
-  ['llm_engineer', 'LLM Engineer'], ['generative_ai_engineer', 'Generative AI Engineer'],
-  ['machine_learning_engineer', 'Machine Learning Engineer'],
-];
-
-export function InterviewWorkspace({ apiBase, token }: { apiBase: string; token: string }) {
-  const [role, setRole] = useState('');
-  const [experience, setExperience] = useState<InterviewPreferences['experience'] | ''>('');
-  const [difficulty, setDifficulty] = useState<InterviewPreferences['difficulty'] | ''>('');
-  const [questionCount, setQuestionCount] = useState('');
-  const [active, setActive] = useState(false);
-  const [sessions, setSessions] = useState<SessionStatus[]>([]);
-  const [historyError, setHistoryError] = useState('');
-  const [revision, setRevision] = useState(0);
-  const [endingId, setEndingId] = useState('');
-  const count = Number(questionCount);
-  const valid = Boolean(role && experience && difficulty && questionCount && Number.isInteger(count) && count >= 1 && count <= 30);
-  useEffect(() => {
-    if (!token) return;
-    let disposed = false;
-    void listAvatarSessions(apiBase, token).then((data) => { if (!disposed) { setSessions(data.sessions); setHistoryError(''); } })
-      .catch((error: unknown) => { if (!disposed) setHistoryError(error instanceof Error ? error.message : 'Could not load history'); });
-    return () => { disposed = true; };
-  }, [apiBase, token, revision]);
-  async function closeOld(id: string) {
-    setEndingId(id); setHistoryError('');
-    try { await endAvatarSession(apiBase, token, id); setRevision((value) => value + 1); }
-    catch (error) { setHistoryError(error instanceof Error ? error.message : 'Could not end session'); }
-    finally { setEndingId(''); }
-  }
-  return <div className="ac-interview-workspace">
-    <div className="content-card ac-interview-config"><h3>Configure your interview</h3><p>Choose your target role, experience and difficulty. Questions are generated dynamically and adjusted to your answers.</p>
-      <div className="ac-config-grid">
-        <label>Job role<select disabled={active} value={role} onChange={(event) => setRole(event.target.value)}><option value="">Select a role</option>{roles.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-        <label>Experience<select disabled={active} value={experience} onChange={(event) => setExperience(event.target.value as typeof experience)}><option value="">Select experience</option><option value="fresher">Fresher</option><option value="intermediate">Intermediate</option><option value="experienced">Experienced</option></select></label>
-        <label>Difficulty<select disabled={active} value={difficulty} onChange={(event) => setDifficulty(event.target.value as typeof difficulty)}><option value="">Select difficulty</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label>
-        <label>Questions<input type="number" min="1" max="30" step="1" disabled={active} placeholder="1–30" value={questionCount} onChange={(event) => setQuestionCount(event.target.value)} /></label>
-      </div><p>Voice mode is English. The session time limit still applies, so choose a small count for your first test.</p></div>
-    <div className="content-card"><AvatarRoom apiBase={apiBase} token={token} mode="interview" canStart={valid}
-      onActiveChange={setActive} onEnded={() => setRevision((value) => value + 1)}
-      buildRequest={() => ({ mode: 'interview', interview: { role, experience: experience as InterviewPreferences['experience'], difficulty: difficulty as InterviewPreferences['difficulty'], max_questions: count } })} /></div>
-    <div className="content-card ac-avatar-history"><div className="ac-history-heading"><h3>Recent avatar sessions</h3><button type="button" className="secondary-button" onClick={() => setRevision((value) => value + 1)}>Refresh</button></div>
-      {historyError && <p className="ac-avatar-error" role="alert">{historyError}</p>}
-      {!sessions.length && !historyError && <p>No avatar sessions yet.</p>}
-      {sessions.map((session) => <article className="ac-history-item" key={session.id}><div className="ac-history-heading"><div><strong>{session.mode === 'interview' ? 'Mock interview' : 'Video tutor'}</strong><p>{new Date(session.created_at).toLocaleString()} · {session.status}</p></div>{session.status === 'active' && !active && <button type="button" className="ac-end-button" disabled={Boolean(endingId)} onClick={() => void closeOld(session.id)}>End previous session</button>}</div>{session.report && <ReportCard report={session.report} />}</article>)}
-    </div>
-  </div>;
+import './studio-v8.css';
+const roles = [['go_backend_engineer','Go Backend Engineer'],['python_backend_engineer','Python Backend Engineer'],['java_fullstack_engineer','Java Full Stack Engineer'],['ai_engineer','AI Engineer'],['llm_engineer','LLM Engineer'],['generative_ai_engineer','Generative AI Engineer'],['machine_learning_engineer','Machine Learning Engineer']];
+const rounds = [{id:'screening',title:'Screening',desc:'Introduction, resume and core skills'},{id:'technical',title:'Technical',desc:'Concepts, projects and practical reasoning'},{id:'hr',title:'HR',desc:'Behavioural and situational questions'}] as const;
+export function InterviewWorkspace({apiBase,token}:{apiBase:string;token:string}) {
+ const [role,setRole]=useState(''),[experience,setExperience]=useState<InterviewPreferences['experience']>('fresher'),[difficulty,setDifficulty]=useState<InterviewPreferences['difficulty']>('medium'),[round,setRound]=useState<'screening'|'technical'|'hr'>('technical'),[duration,setDuration]=useState(3),[company,setCompany]=useState(''),[resume,setResume]=useState(''),[consent,setConsent]=useState(false),[fileName,setFileName]=useState(''),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState('');
+ const [ready,setReady]=useState(false),[active,setActive]=useState(false),[sessions,setSessions]=useState<SessionStatus[]>([]),[historyError,setHistoryError]=useState(''),[revision,setRevision]=useState(0),[endingId,setEndingId]=useState('');
+ const match=roles.find(([id,label])=>[id,label.toLowerCase()].includes(role.trim().toLowerCase()));
+ const valid=role.trim().length>0&&role.trim().length<=100&&!uploading&&(!resume.trim()||consent);
+ useEffect(()=>{let disposed=false;void listAvatarSessions(apiBase,token).then(data=>{if(!disposed){setSessions(data.sessions.filter(s=>s.mode==='interview'));setHistoryError('');}}).catch((e:unknown)=>{if(!disposed)setHistoryError(e instanceof Error?e.message:'Could not load history');});return()=>{disposed=true};},[apiBase,token,revision]);
+ async function upload(file:File){setUploading(true);setUploadError('');setFileName('');setResume('');setConsent(false);try{if(file.size>4*1024*1024)throw Error('Maximum resume size is 4 MB');const body=new FormData();body.append('resume',file);const r=await fetch(apiBase+'/avatar/resume',{method:'POST',headers:{Authorization:`Bearer ${token}`},body});const d=await r.json();if(!r.ok)throw Error(d.error||'Resume extraction failed');setResume(d.text);setFileName(file.name);}catch(e){setUploadError(e instanceof Error?e.message:'Resume extraction failed');}finally{setUploading(false);}}
+ async function closeOld(id:string){setEndingId(id);try{await endAvatarSession(apiBase,token,id);setRevision(v=>v+1);}catch(e){setHistoryError(String(e));}finally{setEndingId('');}}
+ useEffect(()=>{if(!active)return;const prev=document.body.style.overflow;document.body.style.overflow='hidden';return()=>{document.body.style.overflow=prev;};},[active]);
+ return <section className={'v8-studio'+(active?' v8-studio-active':'')} aria-label="Interview Studio">
+ <header className="v8-studio-head"><span>AI CLASSROOM / INTERVIEW STUDIO</span><h2>Prepare for your next interview</h2><p>Personalized practice, real-time conversation and actionable feedback.</p></header>
+ {!ready&&<div className="v8-setup"><div className="v8-card"><h3>1. Interview preferences</h3><label>Target role<input list="v8-roles" value={role} maxLength={100} onChange={e=>setRole(e.target.value)} placeholder="Search or type any job role"/><datalist id="v8-roles">{roles.map(([id,label])=><option key={id} value={label}/>)}</datalist></label><div className="v8-fields"><label>Experience<select value={experience} onChange={e=>setExperience(e.target.value as typeof experience)}><option value="fresher">Fresher</option><option value="intermediate">Intermediate</option><option value="experienced">Experienced</option></select></label><label>Difficulty<select value={difficulty} onChange={e=>setDifficulty(e.target.value as typeof difficulty)}><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select></label></div><label>Target company (optional)<input value={company} maxLength={100} onChange={e=>setCompany(e.target.value)} placeholder="Company name"/></label><h3>Interview round</h3><div className="v8-rounds">{rounds.map(r=><button type="button" key={r.id} aria-pressed={round===r.id} onClick={()=>setRound(r.id)}><strong>{r.title}</strong><span>{r.desc}</span></button>)}</div><h3>Requested duration</h3><div className="v8-times">{[3,5,7,10].map(t=><button key={t} aria-pressed={duration===t} onClick={()=>setDuration(t)}>{t} min</button>)}</div><p>Up to five questions. The actual session is limited by the configured avatar service and may end sooner.</p></div>
+ <div className="v8-card"><h3>2. Add your resume (optional)</h3><p>Upload a PDF, DOCX or TXT file, or paste relevant resume content. Review and remove contact details before sharing with AI.</p><label className="v8-drop">Choose resume<input type="file" accept=".pdf,.docx,.txt" disabled={uploading} onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);}}/></label>{uploading&&<p role="status">Extracting resume…</p>}{fileName&&<p>{fileName} — review extracted text below.</p>}{uploadError&&<p role="alert">{uploadError}</p>}<label>Resume text (max 6000 characters)<textarea rows={9} maxLength={6000} value={resume} onChange={e=>{setResume(e.target.value);setConsent(false);}} placeholder="Skills, projects and relevant experience"/></label>{resume.trim()&&<label className="v8-check"><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I consent to sharing this resume text with the interview AI providers for question generation and evaluation.</label>}<button className="v8-primary" disabled={!valid} onClick={()=>setReady(true)}>Continue to interview →</button></div></div>}
+ <div className={'v8-call'+(active?' v8-call-live':'')} hidden={!ready}><div className="v8-call-heading"><div><strong>{role} · {rounds.find(r=>r.id===round)?.title} round</strong><p>Up to 5 questions · Requested {duration} min</p></div>{!active&&<button onClick={()=>setReady(false)}>Edit setup</button>}</div><AvatarRoom apiBase={apiBase} token={token} mode="interview" canStart={valid&&ready} onActiveChange={setActive} onEnded={()=>setRevision(v=>v+1)} buildRequest={()=>({mode:'interview',interview:{role:match?.[0]||'custom',custom_role:match?'':role.trim(),experience,difficulty,max_questions:5,round,company:company.trim(),duration_minutes:duration,resume_text:consent?resume.trim():''}})}/></div>
+ {!active&&<div className="v8-card v8-history"><div className="ac-history-heading"><h3>Previous interviews</h3><button onClick={()=>setRevision(v=>v+1)}>Refresh</button></div>{historyError&&<p role="alert">{historyError}</p>}{!sessions.length&&!historyError&&<p>No interview sessions yet.</p>}{sessions.map(s=><article className="v8-history-item" key={s.id}><div className="ac-history-heading"><span>{new Date(s.created_at).toLocaleString()} · {s.status}</span>{s.status==='active'&&<button disabled={!!endingId} onClick={()=>void closeOld(s.id)}>End previous session</button>}</div>{s.report&&<ReportCard report={s.report}/>}</article>)}</div>}
+ </section>;
 }

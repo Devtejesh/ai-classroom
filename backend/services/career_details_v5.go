@@ -165,12 +165,14 @@ func careerDateFallback(text string, d *CareerDetailsV5) {
 }
 
 func careerDetailsFromText(text string) CareerDetailsV5 {
-	text = normalizeCareerDetailText(text)
+	text = normalizeCareerDetailText(v74Clean(text))
 	d := CareerDetailsV5{Start: dateField(text, "application start date", "start date of application", "opening date", "online registration starts", "commencement of online application", "starting date for online application"), End: dateField(text, "application deadline", "application last date", "last date for online application", "last date for submission", "last date to apply", "last date of application", "closing date"), Posted: dateField(text, "date posted", "posted date", "posting date"), Qualification: detailField(text, "educational qualification", "minimum qualification", "qualification", "education requirements"), Experience: detailField(text, "required experience", "minimum experience", "work experience", "experience"), Salary: detailField(text, "salary", "stipend", "pay scale", "remuneration", "monthly pay", "compensation"), Location: detailField(text, "job location", "location", "place of posting"), Vacancies: detailField(text, "total vacancies", "number of vacancies", "vacancies"), Age: detailField(text, "age limit", "maximum age"), Fee: detailField(text, "application fee", "examination fee"), Duration: detailField(text, "internship duration", "duration"), Description: careerClip(strings.Join(strings.Fields(text), " "), 2500)}
 	careerDateFallback(text, &d)
 	careerExtraFieldsV52(text, &d)
+	v74Fields(text, &d)
 	d.SourceText = careerV6Source(text)
 	careerV6ApplyRules(text, &d)
+	v74CleanDetails(&d)
 	return d
 }
 
@@ -227,14 +229,7 @@ func careerCleanHTML(raw string) string {
 }
 
 func careerDetailsFromHTML(raw, link, domain string) CareerDetailsV5 {
-	text := jobBreak.ReplaceAllString(careerCleanHTML(raw), "\n")
-	lines := []string{}
-	for _, l := range strings.Split(text, "\n") {
-		if t := hybridText(l); t != "" {
-			lines = append(lines, t)
-		}
-	}
-	d := careerDetailsFromText(strings.Join(lines, "\n"))
+	d := careerDetailsFromText(v74Clean(careerCleanHTML(raw)))
 	for _, m := range detailScript.FindAllStringSubmatch(raw, -1) {
 		var v any
 		if json.Unmarshal([]byte(m[1]), &v) != nil {
@@ -285,10 +280,10 @@ func careerDetailsFromHTML(raw, link, domain string) CareerDetailsV5 {
 			continue
 		}
 		title := strings.ToLower(hybridText(m[3]))
-		if pdfPath(target) && (strings.Contains(title, "notification") || strings.Contains(title, "advertisement") || strings.Contains(title, "recruitment")) {
+		if pdfPath(target) && (strings.Contains(title, "notification") || strings.Contains(title, "advertisement") || strings.Contains(title, "recruitment") || strings.Contains(title, "detailed advt") || strings.Contains(title, "detailed notice") || strings.Contains(title, "engagement of apprentices")) {
 			pdfs[target] = true
 		}
-		if (title == "apply now" || title == "apply online" || title == "online application") && !pdfPath(target) {
+		if (title == "apply now" || title == "apply online" || title == "online application" || title == "apply here" || title == "click here to apply" || title == "online registration") && !pdfPath(target) {
 			applies[target] = true
 		}
 	}
@@ -514,12 +509,15 @@ func mergeCareerDetails(d *CareerDetailsV5, p CareerDetailsV5) {
 }
 
 func attachCareerDetails(n *CareerNotice, first sql.NullTime, raw []byte) {
+	n.Description = v74Display(n.Description)
+	n.Eligibility = v74Display(n.Eligibility)
 	if first.Valid {
 		v := first.Time
 		n.FirstSeenAt = &v
 	}
 	var d CareerDetailsV5
 	if json.Unmarshal(raw, &d) == nil {
+		v74CleanDetails(&d)
 		d.SourceText = "" // Internal extraction input, not API payload.
 		n.Details = &d
 		if d.Experience != "" {

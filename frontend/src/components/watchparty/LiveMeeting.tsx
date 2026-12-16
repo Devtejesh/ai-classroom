@@ -8,6 +8,7 @@ type Props = {
   apiBase: string; token: string; code: string; capacity: number; members: Member[]; you: number; isHost: boolean;
   connected: boolean; meetingMode: boolean; setMeetingMode: (value: boolean) => void;
   onRemove: (seat: number) => Promise<boolean>;
+  groupStudy?: boolean;
 };
 type MediaLimits = { enabled: boolean; max_members: number };
 type MediaToken = { url: string; token: string };
@@ -37,7 +38,7 @@ function MediaAudio({ publication }: { publication: TrackPublication }) {
   return <audio ref={element} autoPlay />;
 }
 
-export function LiveMeeting({apiBase,token,code,capacity,members,you,isHost,connected,meetingMode,setMeetingMode,onRemove}: Props) {
+export function LiveMeeting({apiBase,token,code,capacity,members,you,isHost,connected,meetingMode,setMeetingMode,onRemove,groupStudy=false}: Props) {
   const [limits,setLimits] = useState<MediaLimits | null>(null);
   const [room,setRoom] = useState<Room | null>(null);
   const [version,setVersion] = useState(0);
@@ -52,11 +53,11 @@ export function LiveMeeting({apiBase,token,code,capacity,members,you,isHost,conn
   const mediaRequest = useRef<AbortController | null>(null);
   const refresh = useCallback(() => { if(mounted.current) setVersion(v=>v+1); },[]);
   const request = useCallback(async <T,>(path:string,method="GET",body?:unknown,signal?:AbortSignal):Promise<T>=>{
-    const res=await fetch(`${apiBase.replace(/\/$/, "")}/watch-party${path}`,{method,signal,cache:"no-store",headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});
+    const res=await fetch(`${apiBase.replace(/\/$/, "")}/${groupStudy?"banking":"watch-party"}${groupStudy?path.replace("/rooms/","/groups/").replace("/media/limits","/group-media/limits"):path}`,{method,signal,cache:"no-store",headers:{Authorization:`Bearer ${token}`,...(body===undefined?{}:{"Content-Type":"application/json"})},body:body===undefined?undefined:JSON.stringify(body)});
     const data=await res.json().catch(()=>null);
     if(!res.ok) throw new Error(data?.error || `Media request failed (${res.status})`);
     return data as T;
-  },[apiBase,token]);
+  },[apiBase,token,groupStudy]);
   const stop = useCallback(() => {
     generation.current++;
     connecting.current=false;
@@ -105,24 +106,24 @@ export function LiveMeeting({apiBase,token,code,capacity,members,you,isHost,conn
   const speaking=new Set(room?.activeSpeakers.map(p=>p.identity)||[]);
   // version triggers a re-render on SDK changes, even when participant objects retain identity.
   return <section className={`ac-live ${meetingMode?"ac-live-meeting":""}`} aria-label="Live voice and video call" data-media-version={version}>
-    <header className="ac-live-header"><div><span className="wp-kicker">LIVE TOGETHER</span><h3>Friends in your room</h3><p>{status}</p></div><div className="wp-actions"><button type="button" aria-pressed={!meetingMode} onClick={()=>setMeetingMode(false)}>🎬 Theatre</button><button type="button" aria-pressed={meetingMode} onClick={()=>setMeetingMode(true)}>▦ Meeting</button></div></header>
+    <header className="ac-live-header"><div><span className="wp-kicker">LIVE TOGETHER</span><h3>Friends in your room</h3><p>{status}</p></div>{!groupStudy&&<div className="wp-actions"><button type="button" aria-pressed={!meetingMode} onClick={()=>setMeetingMode(false)}>🎬 Theatre</button><button type="button" aria-pressed={meetingMode} onClick={()=>setMeetingMode(true)}>▦ Meeting</button></div>}</header>
     {error&&<p role="alert" className="wp-error">{error}</p>}
-    {!limits?<p>Checking live call availability…</p>:!limits.enabled?<p className="ac-live-note">Live calls are disabled. Watch Party video and chat work normally.</p>:capacity>limits.max_members?<p className="ac-live-note">This room has a {capacity}-person limit. For live calls, create a room with at most {limits.max_members} participants.</p>:!room?<div className="ac-live-consent"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I am joining a private call with people I know. I understand that my camera, microphone and screen are shared only when I turn them on.</label><button type="button" className="wp-primary" disabled={!consent||busy||!connected} onClick={()=>void join()}>{busy?"Connecting…":"Join voice / video call"}</button><small>Private invite rooms only. No recording initiated by this feature. Use adult-only test rooms until age and safety controls are added.</small></div>:<div className="ac-live-controls">
+    {!limits?<p>Checking live call availability…</p>:!limits.enabled?<p className="ac-live-note">Live calls are disabled. Room synchronization and chat still work normally.</p>:capacity>limits.max_members?<p className="ac-live-note">This room has a {capacity}-person limit. For live calls, create a room with at most {limits.max_members} participants.</p>:!room?<div className="ac-live-consent"><label><input type="checkbox" checked={consent} onChange={e=>setConsent(e.target.checked)}/> I am joining a private call with people I know. I understand that my camera and microphone are shared only when I turn them on.</label><button type="button" className="wp-primary" disabled={!consent||busy||!connected} onClick={()=>void join()}>{busy?"Connecting…":"Join voice / video call"}</button><small>Private invite rooms only. No recording initiated by this feature. Use adult-only test rooms until age and safety controls are added.</small></div>:<div className="ac-live-controls">
       <button type="button" aria-pressed={microphone} disabled={busy} onClick={()=>void action(()=>room.localParticipant.setMicrophoneEnabled(!microphone))}>{microphone?"🎙 Mute microphone":"🎙 Turn microphone on"}</button>
       <button type="button" aria-pressed={camera} disabled={busy} onClick={()=>void action(()=>room.localParticipant.setCameraEnabled(!camera))}>{camera?"📷 Turn camera off":"📷 Turn camera on"}</button>
-      <button type="button" aria-pressed={sharing} disabled={busy} onClick={()=>void action(()=>room.localParticipant.setScreenShareEnabled(!sharing))}>{sharing?"Stop screen sharing":"▣ Share screen"}</button>
+      {!groupStudy&&<button type="button" aria-pressed={sharing} disabled={busy} onClick={()=>void action(()=>room.localParticipant.setScreenShareEnabled(!sharing))}>{sharing?"Stop screen sharing":"▣ Share screen"}</button>}
       <button type="button" onClick={()=>void action(()=>room.startAudio())}>Enable sound</button><button type="button" className="ac-live-end" onClick={stop}>Leave call</button>
     </div>}
     <div className="ac-live-grid">{members.map(member=>{
       const p=participants.get(member.seat);const cam=p?.getTrackPublication(Track.Source.Camera);const screen=p?.getTrackPublication(Track.Source.ScreenShare);const mic=p?.getTrackPublication(Track.Source.Microphone);const isLocal=member.seat===you;const talking=!!p&&speaking.has(p.identity);
       return <article className={`ac-live-tile ${talking?"ac-live-speaking":""}`} key={member.seat}>
         <div className="ac-live-picture">{cam?.track&&!cam.isMuted?<MediaVideo publication={cam} label={`${member.name} camera`}/>:<div className="ac-live-avatar" aria-hidden="true">{(member.name||"?").slice(0,1).toUpperCase()}</div>}{talking&&<span className="ac-live-talking">Speaking</span>}</div>
-        <div className="ac-live-caption"><strong>{member.name}{isLocal?" (you)":""}{member.host?" · Host":""}</strong><small>{p?`${mic&&!mic.isMuted?"Mic on":"Mic off"} · ${cam&&!cam.isMuted?"Camera on":"Camera off"}`:"In watch room · not on call"}</small></div>
+        <div className="ac-live-caption"><strong>{member.name}{isLocal?" (you)":""}{member.host?" · Host":""}</strong><small>{p?`${mic&&!mic.isMuted?"Mic on":"Mic off"} · ${cam&&!cam.isMuted?"Camera on":"Camera off"}`:"In room · not on call"}</small></div>
         {screen?.track&&!screen.isMuted&&<div className="ac-live-screen"><span>Screen share</span><MediaVideo publication={screen} label={`${member.name} screen`}/></div>}
         {p&&!isLocal&&Array.from(p.audioTrackPublications.values()).map(pub=><MediaAudio key={pub.trackSid} publication={pub}/>)}
         {isHost&&!member.host&&<div className="ac-live-host-actions">{p&&mic?.trackSid&&!mic.isMuted&&<button type="button" onClick={()=>{setError("");void request(`/rooms/${code}/mute`,"POST",{seat:member.seat,track_sid:mic.trackSid}).catch(e=>setError(e.message));}}>Mute mic</button>}<button type="button" onClick={()=>{if(window.confirm(`Remove ${member.name} from this watch room?`))void onRemove(member.seat);}}>Remove</button></div>}
       </article>;
     })}</div>
-    <p className="ac-live-note">YouTube playback and call media are separate. Keep your movie volume low or use headphones while talking. Screen sharing is for content you are allowed to share.</p>
+    <p className="ac-live-note">{groupStudy?"Use headphones to reduce echo. Calls are available only during group study.":"YouTube playback and call media are separate. Keep your movie volume low or use headphones while talking. Screen sharing is for content you are allowed to share."}</p>
   </section>;
 }

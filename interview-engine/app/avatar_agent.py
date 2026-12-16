@@ -307,6 +307,15 @@ async def interview_session(ctx: agents.JobContext):
                         session.shutdown(drain=False)
                         return
 
+                    if app_session.mode == "interview" and 0 < (app_session.expires_at - datetime.now(timezone.utc)).total_seconds() <= 20:
+                        try:
+                            remaining = (app_session.expires_at - datetime.now(timezone.utc)).total_seconds()
+                            await asyncio.wait_for(agent.finish_for_deadline(), timeout=max(0.1, min(8, remaining - 2)))
+                        except Exception:
+                            logger.warning("Partial interview report unavailable at deadline")
+                        session.shutdown(drain=False)
+                        return
+
                     # Backend session status check
                     try:
 

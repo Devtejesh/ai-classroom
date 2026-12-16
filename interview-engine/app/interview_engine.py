@@ -62,10 +62,10 @@ class InterviewEngine:
 
         question = self.pending_questions[session_id]
 
-        assessment = await self.generator.evaluate_answer(
-            question,
-            answer
-        )
+        if type(self.generator) is QuestionGenerator:
+            assessment = await self.generator.evaluate_answer(question, answer, session.config)
+        else:
+            assessment = await self.generator.evaluate_answer(question, answer)
 
         session = self.manager.add_answer(
             session_id,
@@ -121,7 +121,7 @@ class InterviewEngine:
 
         return {
             "session_id": session_id,
-            "role": session.config.role.value,
+            "role": session.config.custom_role or session.config.role.value,
             "status": session.status.value,
             "answered_questions": session.answered_questions,
             "overall_score": (

@@ -48,10 +48,15 @@ type avatarSegment struct {
 	Text  string  `json:"text"`
 }
 type avatarPreferences struct {
-	Role         string `json:"role"`
-	Experience   string `json:"experience"`
-	Difficulty   string `json:"difficulty"`
-	MaxQuestions int    `json:"max_questions"`
+	Role            string `json:"role"`
+	Experience      string `json:"experience"`
+	Difficulty      string `json:"difficulty"`
+	MaxQuestions    int    `json:"max_questions"`
+	CustomRole      string `json:"custom_role"`
+	Round           string `json:"round"`
+	Company         string `json:"company"`
+	ResumeText      string `json:"resume_text"`
+	DurationMinutes int    `json:"duration_minutes"`
 }
 type avatarCreateRequest struct {
 	Mode              string             `json:"mode"`
@@ -69,7 +74,22 @@ func validPreferences(p *avatarPreferences) bool {
 		return false
 	}
 	roles := map[string]bool{"go_backend_engineer": true, "python_backend_engineer": true, "java_fullstack_engineer": true, "ai_engineer": true, "llm_engineer": true, "generative_ai_engineer": true, "machine_learning_engineer": true}
-	return roles[p.Role] && (p.Experience == "fresher" || p.Experience == "intermediate" || p.Experience == "experienced") && (p.Difficulty == "easy" || p.Difficulty == "medium" || p.Difficulty == "hard")
+	if p.CustomRole != "" && p.Role != "custom" {
+		return false
+	}
+	if p.Role == "custom" && strings.TrimSpace(p.CustomRole) == "" {
+		return false
+	}
+	if len(p.CustomRole) > 100 || len([]rune(p.Company)) > 100 || len([]rune(p.ResumeText)) > 6000 {
+		return false
+	}
+	if p.Round != "" && p.Round != "screening" && p.Round != "technical" && p.Round != "hr" {
+		return false
+	}
+	if p.DurationMinutes != 0 && (p.DurationMinutes < 3 || p.DurationMinutes > 10 || p.MaxQuestions > 5) {
+		return false
+	}
+	return (roles[p.Role] || p.Role == "custom") && (p.Experience == "fresher" || p.Experience == "intermediate" || p.Experience == "experienced") && (p.Difficulty == "easy" || p.Difficulty == "medium" || p.Difficulty == "hard")
 }
 func validateSegments(segments []avatarSegment) bool {
 	if len(segments) == 0 || len(segments) > 12000 {
@@ -194,7 +214,14 @@ func (h *AvatarHandler) Create(c *gin.Context) {
 		return
 	}
 	id := hex.EncodeToString(random[:])
-	expires := time.Now().UTC().Add(h.livekit.SessionDuration)
+	duration := h.livekit.SessionDuration
+	if r.Mode == "interview" && r.Interview.DurationMinutes > 0 {
+		requested := time.Duration(r.Interview.DurationMinutes) * time.Minute
+		if requested < duration {
+			duration = requested
+		}
+	}
+	expires := time.Now().UTC().Add(duration)
 	token, err := h.livekit.JoinToken(id)
 	if err != nil {
 		avatarError(c, err)

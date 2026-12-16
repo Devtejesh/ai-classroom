@@ -4,6 +4,11 @@ export type InterviewPreferences = {
   experience: 'fresher' | 'intermediate' | 'experienced';
   difficulty: 'easy' | 'medium' | 'hard';
   max_questions: number;
+  custom_role?: string;
+  round?: "screening" | "technical" | "hr";
+  company?: string;
+  duration_minutes?: number;
+  resume_text?: string;
 };
 export type AvatarRequest =
   | { mode: 'tutor'; learning_session_id: number; segments: TranscriptSegment[]; current_timestamp: number | null }

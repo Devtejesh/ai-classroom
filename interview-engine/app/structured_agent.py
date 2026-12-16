@@ -351,7 +351,7 @@ class StructuredInterviewer(Agent):
 
     async def start_dynamic_interview(self):
 
-        config = InterviewConfig(
+        config = self.initial_config or InterviewConfig(
             role=self.role,
             experience=self.experience,
             difficulty=self.difficulty,
@@ -488,6 +488,16 @@ class StructuredInterviewer(Agent):
         # Prevent an unnecessary default LLM reply
         raise StopResponse()
 
+    async def finish_for_deadline(self):
+        async with self.lock:
+            if self.completed or not self.interview_id:
+                return
+            self.engine.manager.complete_session(self.interview_id)
+            self.completed = True
+            self.stage = "completed"
+            if self.report_callback is not None:
+                await self.report_callback(self.engine.get_report(self.interview_id))
+
     async def finish_report(self, report):
         if self.report_callback is not None:
             try:
@@ -517,9 +527,11 @@ class StructuredInterviewer(Agent):
             f"Your overall score is {score} out of 100."
         )
 
-        for feedback in report["feedback"]:
-
-            self.speak(feedback)
+        if self.initial_config is None:
+            for feedback in report["feedback"]:
+                self.speak(feedback)
+        else:
+            self.speak("Your question-by-question feedback is available in the interview report.")
 
         self.speak(
             "Thank you for attending AI Classroom."
