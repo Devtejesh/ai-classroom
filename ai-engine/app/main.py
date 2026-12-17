@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.routes.speech import router as speech_router
 from app.routes.translation import router as transcription_router
 from app.routes.tutor import router as tutor_router
+from app.routes.banking_review_v82 import router as banking_review_router
 
 app = FastAPI(
     title="AI Classroom Engine",
@@ -38,6 +39,8 @@ app.include_router(
     prefix="/api",
     tags=["Transcription"]
 )
+
+app.include_router(banking_review_router, prefix="/api", tags=["Banking Review V8.2"])
 
 app.include_router(
     tutor_router,

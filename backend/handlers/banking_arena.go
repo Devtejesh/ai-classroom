@@ -185,4 +185,5 @@ func RegisterBankingArenaRoutes(g *gin.RouterGroup, db *sql.DB) {
 	g.POST("/attempts/:id/warning", handle("warning"))
 	g.GET("/attempts/:id/practice", bankingPractice(db))
 	g.POST("/attempts/:id/tutor", bankingTutor(db))
+	g.POST("/attempts/:id/review-tutor", bankingReviewV82(db))
 }
